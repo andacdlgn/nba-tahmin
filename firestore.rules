@@ -60,7 +60,7 @@ service cloud.firestore {
     function ltLock(k) {
       return k.matches('^w_[0-9]{8}$') ? timestamp.date(int(k[2:6]), int(k[6:8]), int(k[8:10])) + duration.value(71, 'h')
         : k.matches('^m_[0-9]{6}$') ? timestamp.date(int(k[2:6]), int(k[6:8]), 15) + duration.value(17, 'h')
-        : k == 'c_2026' ? timestamp.date(2026, 12, 4) + duration.value(17, 'h')
+        : k == 'c_2026' ? timestamp.date(2026, 12, 4) + duration.value(21, 'h')
         : k == 'k_2027' ? timestamp.date(2026, 12, 1) + duration.value(17, 'h')
         : timestamp.date(2027, 1, 15) + duration.value(17, 'h');
     }

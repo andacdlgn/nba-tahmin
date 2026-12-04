@@ -490,7 +490,7 @@ def lt_lock(k):
     if k[0] == "m":
         return datetime(int(k[2:6]), int(k[6:8]), 15, 17, tzinfo=timezone.utc)
     if k[0] == "c":
-        return datetime(2026, 12, 4, 17, tzinfo=timezone.utc)
+        return datetime(2026, 12, 4, 21, tzinfo=timezone.utc)
     if k[0] == "k":
         return datetime(2026, 12, 1, 17, tzinfo=timezone.utc)
     return datetime(2027, 1, 15, 17, tzinfo=timezone.utc)

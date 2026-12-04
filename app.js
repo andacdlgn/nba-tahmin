@@ -4668,7 +4668,7 @@ const ltType = k => k[0];
 function ltLock(k){
   if(k[0]==="w") return Date.UTC(+k.slice(2,6), +k.slice(6,8)-1, +k.slice(8,10)) + 71*36e5;
   if(k[0]==="m") return Date.UTC(+k.slice(2,6), +k.slice(6,8)-1, 15) + 17*36e5;
-  if(k[0]==="c") return Date.UTC(2026,11,4) + 17*36e5;
+  if(k[0]==="c") return Date.UTC(2026,11,4) + 21*36e5;
   if(k[0]==="k") return Date.UTC(2026,11,1) + 17*36e5;
   return Date.UTC(2027,0,15) + 17*36e5;
 }
