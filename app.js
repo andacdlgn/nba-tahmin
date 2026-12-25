@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.3";
+const VERSION = "1.58.4";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -6759,7 +6759,7 @@ function betaHead(){
   if(YE() && !IS_EL){ yHead(T, sub); return; }
   const sub2 = ["profil","rozetler","ayarlar","gece","lb","takas"].includes(S.tab);
   $("#bHead").innerHTML = `<div class="b-h1">${sub2?`<button class="b-ib" data-b="back" type="button" aria-label="Geri">${bic("back",20,2.4)}</button>`:""}<span class="t"><b>${T[0]} ${isEL?'<span class="b-beta b-elb">EUROLEAGUE</span>':'<span class="b-beta">BETA</span>'}</b>${sub?`<small>${sub}</small>`:""}</span>
-    ${IS_EL||elVisible()?(isEL?`<button class="b-ib b-el b-tonba" data-b="el" type="button" aria-label="NBA'ye dön" title="NBA'ye dön">NBA</button>`:`<button class="b-ib b-el ${S.elMe?"on":""}" data-b="el" type="button" aria-label="EuroLeague moduna geç" title="EuroLeague moduna geç">EL</button>`):""}
+    ${S.isAdmin&&!IS_EL&&!YE()?'<button class="b-ib" style="width:auto;padding:0 12px;font-size:14px;font-weight:700" data-yeniac type="button" aria-label="Yeni tasarıma geç">Yeni</button>':""}${IS_EL||elVisible()?(isEL?`<button class="b-ib b-el b-tonba" data-b="el" type="button" aria-label="NBA'ye dön" title="NBA'ye dön">NBA</button>`:`<button class="b-ib b-el ${S.elMe?"on":""}" data-b="el" type="button" aria-label="EuroLeague moduna geç" title="EuroLeague moduna geç">EL</button>`):""}
     <button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",19)}</button>
     <button class="b-ib b-me" data-b="me" type="button" aria-label="Profilim">${avatar(S.uid,"")}</button></div>${extra}`;
 }
@@ -8795,7 +8795,7 @@ function yCommit(f, g, v){
 /* parmağı birebir izler; dikey kaydırma tarayıcıda kalır */
 document.addEventListener("pointerdown", e=>{
   if(!YE() || e.button) return; const f=e.target.closest(".yf"); if(!f) return; const g=yGame(f.dataset.yg); if(!g||started(g)) return;
-  const x0=e.clientX, y0=e.clientY, id=e.pointerId, R=f.getBoundingClientRect(), half=R.width/2-(f.classList.contains("shn")?92:44), from=yVal(g,yDraft(g)); let on=false, v=from, px=0;
+  const x0=e.clientX, y0=e.clientY, id=e.pointerId, R=f.getBoundingClientRect(), half=R.width/2-(f.classList.contains("shn")?74:44), from=yVal(g,yDraft(g)); let on=false, v=from, px=0;
   const mv=ev=>{ if(ev.pointerId!==id) return; const dx=ev.clientX-x0, dy=ev.clientY-y0;
       if(!on){ if(Math.abs(dy)>9 && Math.abs(dy)>Math.abs(dx)) return end(); if(Math.abs(dx)<6) return; on=true; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); }
       px=from/MARGIN_MAX*half+dx; const over=Math.max(0,Math.abs(px)-half), c=Math.max(-half,Math.min(half,px)); v=Math.round(c/half*MARGIN_MAX); if(!v) v=c<0?-1:1;
@@ -8873,8 +8873,8 @@ document.addEventListener("pointerdown", e=>{
   addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up);
 });
 // topuzun gidebileceği yol, alanın genişliğine göre
-const yRO = new ResizeObserver(()=>$$(".yf").forEach(f=>f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?92:44)+"px"))); 
-const yMO = new MutationObserver(m=>{ if(YE()) for(const f of $$(".yf")) if(!f.style.getPropertyValue("--hw")) f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?92:44)+"px"); });
+const yRO = new ResizeObserver(()=>$$(".yf").forEach(f=>f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?74:44)+"px"))); 
+const yMO = new MutationObserver(m=>{ if(YE()) for(const f of $$(".yf")) if(!f.style.getPropertyValue("--hw")) f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?74:44)+"px"); });
 
 /* ====================================================== GECE EKSENİ 
    Skorlar, Tahminler, Gece özeti ve Canlı ayrı sayfa değildir; aynı fonksiyonlar çizer, hepsi seçili gecenin altında toplanır. */
@@ -8925,7 +8925,7 @@ function yNight(){ if(S.tab!=="bugece"||!$("#ynBody")||IS_EL) return; const d=YD
   body.dataset.st = !D?"load":!n?"bos":d===S.today&&!st?"on":d>S.today?"ileri":all.some(g=>g.state==="in")?"canli":"son"; body.dataset.gun=d===S.today?"bu":"";
   const T=d===S.today?"Bu gece":d===shiftDay(S.today,-1)?"Dün gece":d===shiftDay(S.today,1)?"Yarın":dayNice(d,{day:"numeric",month:"long"});
   const sub=d===S.today&&n?(BETA.sub||""):`${dayNice(d,Math.abs(parseYmd(d)-parseYmd(S.today))<2*864e5?{day:"numeric",month:"long",weekday:"long"}:{weekday:"long"})}${D?` · ${n?n+" maç":"Maç yok"}`:""} · ABD tarihi`;
-  const hh=`<span><h1>${T}</h1><small>${sub}</small></span>${d!==S.today?`<button type="button" class="chip" data-yd="${S.today}">Bu gece</button>`:""}${elVisible()?`<button class="b-ib b-el" data-b="el" type="button" aria-label="EuroLeague moduna geç">EL</button>`:""}<button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",20)}</button>`;
+  const hh=`<span><h1>${T}</h1><small>${sub}</small></span>${d!==S.today?`<button type="button" class="chip" data-yd="${S.today}">Bu gece</button>`:""}${elVisible()?`<button class="b-ib b-el" data-b="el" type="button" aria-label="EuroLeague moduna geç">EL</button>`:""}<button type="button" class="yeski" data-p="old" aria-label="Eski görünüme dön">Eski</button><button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",20)}</button>`;
   const H=$("#ynHead"); if(H._h!==hh){ H.innerHTML=hh; H._h=hh; }
   yBos(D&&!n?d:""); yMe();
   if(!D) return; const ns=all.filter(g=>S.sums[g.id]?.data).length+"|"+all.map(g=>(g.home.score??"")+g.state).join(); if(B._ns!==d+ns){ B._ns=d+ns; if(st) setTimeout(()=>{ if(YDAY()===d&&yTab("ayrisma")){ renderAyrisma(); betaNight(); } },0); }
@@ -9182,7 +9182,7 @@ function yHeadV(sub, alt){
   h.classList.toggle("hide", t==="bugece"||!!IS_EL); if(t==="bugece"){ $("#yhub")?.remove(); if(h.firstChild) h.innerHTML=""; return; }
   const n=$("#chatN"), cn=n&&!n.classList.contains("hide")?n.textContent.trim():"";
   const html=!own||!room?`<div class="b-h1"><button class="b-ib" data-b="back" type="button" aria-label="Geri">${bic("back",20,2.4)}</button><span class="t"><b>${own?esc(sub||""):esc(pname(betaProfU()))}</b></span><button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",20)}</button></div>`
-    :`<div class="ypv"><nav aria-label="Sayfalar">${room.map(([k,l])=>`<button type="button" data-yoda="${k}" ${k===here?'aria-current="page"':""}>${l}${k==="+chat"&&cn?`<sup class="tnum">${esc(cn)}</sup>`:""}</button>`).join("")}</nav><button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",20)}</button></div>${t==="takas"&&alt?`<p>${alt}</p>`:""}`;
+    :`<div class="ypv"><nav aria-label="Sayfalar">${room.map(([k,l])=>`<button type="button" data-yoda="${k}" ${k===here?'aria-current="page"':""}>${l}${k==="+chat"&&cn?`<sup class="tnum">${esc(cn)}</sup>`:""}</button>`).join("")}</nav><button type="button" class="yeski" data-p="old" aria-label="Eski görünüme dön">Eski</button><button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",20)}</button></div>${t==="takas"&&alt?`<p>${alt}</p>`:""}`;
   if(h._v!==html||!h.firstChild){ const old=h.querySelector("nav")?.scrollLeft; h.innerHTML=html; h._v=html; const nv=h.querySelector("nav"), c=nv?.querySelector("[aria-current]"); if(c){ if(old!=null) nv.scrollLeft=old; nv.scrollTo({left:c.offsetLeft-nv.offsetLeft-16,behavior:old!=null&&!yCalm.matches?"smooth":"instant"}); } }
   yFoot(); if(t==="puan") yLig(); else $("#ylig")?.remove();
 }
@@ -9237,6 +9237,6 @@ function yAc(){
   l.onerror=()=>{ yAc.p=0; l.remove(); };
 }
 const ySil = k => { try{ localStorage.removeItem(lsKey(k)); }catch(e){} };
-function yKapat(){ lsSet("yeniKapali","1"); ySil("yeniU"); location.replace(location.pathname+location.search+"#bugece"); location.reload(); }
+function yKapat(){ lsSet("yeniKapali","1"); ySil("yeniU"); location.reload(); }
 function yDegil(e){ if(e?.code!=="permission-denied") return; ySil("yeniU"); if(YE()) location.reload(); }
-document.addEventListener("click", e=>{ const k=e.target.closest('[data-p="old"]'), a=e.target.closest("[data-yeniac]"); if(k&&YE()){ e.preventDefault(); e.stopPropagation(); yKapat(); } if(a){ ySil("yeniKapali"); lsSet("yeniU",S.uid); location.replace(location.pathname+location.search+"#bugece"); location.reload(); } }, true);
+document.addEventListener("click", e=>{ const k=e.target.closest('[data-p="old"]'), a=e.target.closest("[data-yeniac]"); if(k&&YE()){ e.preventDefault(); e.stopPropagation(); yKapat(); } if(a){ ySil("yeniKapali"); lsSet("yeniU",S.uid); location.reload(); } }, true);
