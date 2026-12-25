@@ -733,7 +733,7 @@ button.cc:hover{transform:scale(1.2)}
 .tcell small{font-size:11px;color:var(--muted)}
 /* rakip analizi */
 .rivals{display:grid;gap:8px}
-.rv{display:flex;flex-direction:column;gap:8px}
+.rivals .rv{display:flex;flex-direction:column;gap:8px}
 .rv-h{display:flex;align-items:center;gap:8px}
 .rv-h .muted{margin-left:auto;font-size:13px}
 .rv .av.sm{box-shadow:none}

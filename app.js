@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.1";
+const VERSION = "1.58.2";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -3037,7 +3037,10 @@ async function renderResults(){
   }).join("")}</div>`;
   // biten maçların oyuncu istatistiklerini arka planda getir
   const need = games.filter(g=>g.state==="post" && !sumDone(S.sums[g.id]?.data));
-  if(need.length) Promise.all(need.slice(0,15).map(g=>loadSummary(g).catch(()=>null))).then(()=>{ if(S.tab==="sonuclar" && (resDay())===day) renderResults(); });
+  const eski=need.map(g=>S.sums[g.id]), ciz=()=>{ if(S.tab==="sonuclar" && resDay()===day) renderResults(); };
+  // kesinleşmemiş özet önbellekten hemen döner: o yüzden yalnız yeni özet geldiyse hemen çiz, yoksa 21 sn sonra dene (yoksa sayfa donar)
+  clearTimeout(S.resT);
+  if(need.length) Promise.all(need.slice(0,15).map(g=>loadSummary(g).catch(()=>null))).then(()=>{ if(need.some((g,i)=>S.sums[g.id]!==eski[i])) ciz(); else { clearTimeout(S.resT); S.resT=setTimeout(ciz, 21e3); } });
   if(BETA.on) betaResTop();
 }
 $("#results").addEventListener("click", e => {
