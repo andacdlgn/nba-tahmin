@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.9";
+const VERSION = "1.58.10";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -277,6 +277,7 @@ function maybeNews(){
   if(!seen){ lsSet("newsSeen", VERSION); return; }   // ilk kez gelen için gösterme
   if(seen===VERSION) return;
   if(CHANGELOG[0]?.v===VERSION && CHANGELOG[0].quiet){ lsSet("newsSeen", VERSION); return; }
+  if(!CHANGELOG.some(c=>!c.quiet && verNum(c.v)>verNum(seen))){ lsSet("newsSeen", VERSION); return; }   // yeni not yoksa pencere açılmaz
   if(BETA.on && !lsGet("bIntroSeen")){ lsSet("newsSeen", VERSION); return; }   // yeni görünümün tanıtımı açılacak; aynı anda yenilikler penceresi çıkmasın   // sessiz sürüm: pencere açılmaz, Yenilikler listesinde durur
   // 1.47.1: Yenilikler kendiliğinden en fazla 20 saatte bir açılır; arada çıkan bütün sürümler tek pencerede birlikte gösterilir
   if(Date.now() - +(lsGet("newsPopAt")||0) < 20*36e5) return;
@@ -5123,7 +5124,7 @@ function navTeamIcon(){
   if(el.dataset.t===fav) return; el.dataset.t=fav;
   el.innerHTML = fav ? `<img src="${LOGO_SMALL(fav)}" alt="">` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>`;
 }
-function movePill(){
+function movePill(){ if(YE()) return;
   const a=$(`.nav a[data-tab="${S.tab}"]`), pill=$("#navPill"); if(!a||!pill) return;
   const w=Math.min(64, a.offsetWidth-8); pill.style.width=w+"px"; pill.style.transform=`translateX(${a.offsetLeft+(a.offsetWidth-w)/2}px)`;
 }
@@ -8767,7 +8768,7 @@ function ySira(L, nc){ const key=e=>e.dataset?.id||"son", M=new Map([...L.childr
 const yk = () => +getComputedStyle(document.documentElement).getPropertyValue("--k") || 1;
 const yCalm = matchMedia("(prefers-reduced-motion: reduce)");
 const YOUT = "cubic-bezier(.23,1,.32,1)";
-const yInk = c => { const h=/^#(..)(..)(..)$/.exec(c); if(!h) return "#fff"; const l=h.slice(1).map(x=>{ x=parseInt(x,16)/255; return x<=.03928?x/12.92:((x+.055)/1.055)**2.4; }); return .2126*l[0]+.7152*l[1]+.0722*l[2] > .2125 ? "#121212" : "#fff"; };
+const yInk = c => { const h=/^#(..)(..)(..)$/.exec(c); if(!h) return "#fff"; const l=h.slice(1).map(x=>{ x=parseInt(x,16)/255; return x<=.03928?x/12.92:((x+.055)/1.055)**2.4; }); const y=.2126*l[0]+.7152*l[1]+.0722*l[2]; return y>.205 ? "#121212" : y>.19 ? "#000" : "#fff"; };
 const yVal = (g,d) => d?.winner && /^\d+$/.test(d.margin||"") ? (d.winner===g.home.abbr?1:-1)*Math.min(+d.margin, MARGIN_MAX) : 0;
 const yDraft = g => { const o=S.day; S.day=S.today; const d=draftFor(g); S.day=o; return d; };
 // çekme alanı: iki takım yan yana, kazanacak takıma çekilir. Hem listede hem maç kartında aynı parça
@@ -8882,6 +8883,9 @@ function yAfter(){
   const ko=[]; for(const root of [yView(), $("#shBody"), $("#bDeck"), $("#bPlus")]){ if(!root) continue; const w=document.createTreeWalker(root,4); let n; while((n=w.nextNode())){ if(ySeen.has(n)) continue; ySeen.add(n); if(/[^\x00-\u25ff]/.test(n.nodeValue)) ko.push(n); const t=n.nodeValue;
     if(!/[A-ZÇĞİÖŞÜ]{3}/.test(t) || /[a-zçğıöşü]/.test(t)) continue; const p=n.parentElement, hd=p.closest(YHEAD); if(!hd && t.replace(/[^A-ZÇĞİÖŞÜ]/g,"").length<7 || p.closest(".nm,.ch-msg,.av,.th-u,.pd-nm,.bi:not(div),[style*=color]")) continue;
     const c=yCase(t); if(c!==t) n.nodeValue=p.tagName==="B"&&/\p{Ll}\s*$/u.test(n.previousSibling?"":p.previousSibling?.nodeValue||"")?c.toLocaleLowerCase("tr"):c; } } ko.forEach(yIko);
+  // ekran okuyucu: bölüm adları başlık, kutular adlı
+  yHeads().forEach(h=>{ if(!/^H\d$/.test(h.tagName)&&!h.hasAttribute("role")&&!h.closest("button,a")){ h.setAttribute("role","heading"); h.setAttribute("aria-level","2"); } });
+  for(const [q,l] of [["#pfMail","Mail adresin"],["#pfName","Adın"],["#pfDelOk","Hesabı silmek için adını yaz"]]){ const e=$(q); if(e&&!e.ariaLabel) e.setAttribute("aria-label",l); }
   $$(YSEG).forEach(s=>{ const o=ySegs.get(yKey(s)), a=s.querySelector('[aria-pressed="true"],[aria-selected="true"],.on'); if(!o||!a||!a.offsetParent||yCalm.matches) return;
     const dx=o.x-a.offsetLeft; if(Math.abs(dx)<2) return; ySegs.delete(yKey(s));
     a.animate([{transform:`translateX(${dx}px) scaleX(${o.w/a.offsetWidth})`},{transform:"none"}],{duration:260*yk(),easing:"cubic-bezier(.77,0,.175,1)",pseudoElement:"::before"}); });
@@ -8892,7 +8896,7 @@ function yAfter(){
   const lbl=h=>{ const w=document.createTreeWalker(h,4); let n,t=""; while((n=w.nextNode())) if(/\p{L}/u.test(n.nodeValue)){ t=n.nodeValue; break; } return t.replace(/[^\p{L}\p{N}'’ .%-]/gu,"").trim().split(" · ")[0].replace(/^(.{22}\S*) .*/,"$1"); };
   const html=long&&S.tab!=="bugece"?H.map((h,i)=>`<button type="button" class="chip" data-yj="${i}">${esc(lbl(h))}</button>`).join(""):""; let j=$("#yjump");
   if(!html) j?.remove(); else { if(!j){ document.body.insertAdjacentHTML("beforeend",'<nav class="yjump" id="yjump" aria-label="Bölümler"></nav>'); j=$("#yjump"); } if(j._h!==html){ j.innerHTML=html; j._h=html; } }
-  yPaintBands(); if(S.uid) yTelefon();
+  yPaintBands(); yOdakIz(); if(S.uid) yTelefon();
   ySpy(); yTick(); yObs.takeRecords();   // kendi yazdıklarını yeniden dinlemesin
 }
 function ySpy(){ const j=$("#yjump"); if(!j) return; j.classList.toggle("on", scrollY>220); const top=80; let k=0; yHeads().forEach((h,i)=>{ if(h.getBoundingClientRect().top<top) k=i; });
@@ -8914,6 +8918,13 @@ document.addEventListener("pointerdown", e=>{
 const yRO = new ResizeObserver(()=>$$(".yf").forEach(f=>f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?74:44)+"px"))); 
 const yMO = new MutationObserver(m=>{ if(YE()) for(const f of $$(".yf")) if(!f.style.getPropertyValue("--hw")) f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?74:44)+"px"); });
 addEventListener("pagehide", ()=>yDuzYaz());
+/* pencere kapanınca odak, onu açan düğmeye döner (klavye ve ekran okuyucu) */
+let ySonO=null; const YPEN="#sheet,#bPlus,#chat";
+addEventListener("focusin", e=>{ if(YE()&&!e.target.closest?.(YPEN)) ySonO=e.target; });
+const yOdO=new MutationObserver(L=>{ if(!YE()||!ySonO||!L.some(m=>m.target.classList.contains("hide")&&!/\bhide\b/.test(m.oldValue||""))) return;
+  setTimeout(()=>{ if($$(YPEN).some(x=>!x.classList.contains("hide"))) return; const a=document.activeElement; if(a&&a!==document.body&&!a.closest(YPEN)) return; let o=ySonO;
+    if(!o.isConnected){ const n=[...o.attributes||[]].find(x=>x.name.startsWith("data-")&&x.value); o=n&&document.querySelector(`[${n.name}="${CSS.escape(n.value)}"]`); } o?.focus?.({preventScroll:true}); },90); });
+function yOdakIz(){ $$(YPEN).forEach(x=>{ if(!x._oi){ x._oi=1; yOdO.observe(x,{attributes:true,attributeFilter:["class"],attributeOldValue:true}); } }); }
 
 /* ====================================================== GECE EKSENİ 
    Skorlar, Tahminler, Gece özeti ve Canlı ayrı sayfa değildir; aynı fonksiyonlar çizer, hepsi seçili gecenin altında toplanır. */
@@ -9014,7 +9025,7 @@ function yOver(r, c, w){ const k=c+w+r.childElementCount; r.classList.add("yov")
 function yPaintBands(){
   $$(".b-rank").forEach(L=>{ const R=[...L.children].filter(x=>x.matches(".b-rk")), num=r=>Math.max(0,parseFloat((r.querySelector(".pt b")?.textContent||"0").replace("+","").replace(",","."))||0), mx=Math.max(1,...R.map(num)); R.forEach(r=>{ const u=r.dataset.brk||r.dataset.bpu||r.dataset.blt; if(u) yOver(r, yTeamOf(u)?yCol(yTeamOf(u)):(isDark()?"#333337":"#d9d9d6"), Math.max(.03,num(r)/mx)*.78); }); });
   yLadder(); yAfterTonight();
-  $$("button.st-r[data-tp]").forEach(r=>{ const p=parseFloat("0"+(r.querySelector(".st-pct")?.textContent||"0").replace(",",".")); yOver(r, yCol(r.dataset.tp), Math.max(.06,p>1?1:p)); });
+  $$("button.st-r[data-tp]").forEach(r=>{ const p=parseFloat("0"+(r.querySelector(".st-pct")?.textContent||"0").replace(",",".")); const c=yCol(r.dataset.tp); r.classList.add("yst2"); r.style.setProperty("--tc",c); r.style.setProperty("--ti",yInk(c)); r.style.setProperty("--p",Math.min(1,p)); });
   $$(".cup-r[data-tp]").forEach(r=>{ if(r._c) return; r._c=1; const c=yCol(r.dataset.tp); r.style.setProperty("--tc",c); r.style.setProperty("--ti",yInk(c)); });
   $$(".pvr-r").forEach(r=>{ const a=r.querySelector("b")?.textContent.trim(); if(TCOL()[a]||TCOL()[{SAS:"SA",GSW:"GS",NYK:"NY",NOP:"NO",UTA:"UTAH",WAS:"WSH"}[a]]) r.style.setProperty("--tc", yCol(TCOL()[a]?a:{SAS:"SA",GSW:"GS",NYK:"NY",NOP:"NO",UTA:"UTAH",WAS:"WSH"}[a])); });
   $$(".tg,.pvr-r").forEach(r=>{ const c=getComputedStyle(r).backgroundColor.match(/\d+/g); if(c&&!r._t){ r._t=1; r.style.setProperty("--ti", yInk("#"+c.slice(0,3).map(x=>(+x).toString(16).padStart(2,"0")).join(""))); } });
@@ -9272,7 +9283,7 @@ function yOda(k){ if(k==="+chat") return openChat(); if(k==="+ara") return openS
 function yHeadV(sub, alt){
   const t=S.tab, h=$("#bHead"), own=!["profil","rozetler"].includes(t)||betaProfU()===S.uid, room=own?YROOM[YPAR[t]]:null, here=yHere(), geri=!own||["lb","profil","rozetler","ayarlar"].includes(t);
   h.classList.toggle("hide", t==="bugece"||!!IS_EL); $("#yhub")?.remove(); if(t==="bugece"){ if(h.firstChild) h.innerHTML=""; h._v=""; return; }
-  const html=`<div class="b-h1">${geri?`<button class="b-ib" data-b="back" type="button" aria-label="Geri">${bic("back",20,2.4)}</button>`:""}<span class="t"><b>${own?YTTL[t]||esc(sub||""):esc(pname(betaProfU()))}</b></span><button type="button" class="yeski" data-p="old" aria-label="Eski görünüme dön">Eski</button><button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",20)}</button></div>
+  const html=`<div class="b-h1">${geri?`<button class="b-ib" data-b="back" type="button" aria-label="Geri">${bic("back",20,2.4)}</button>`:""}<span class="t"><b role="heading" aria-level="1">${own?YTTL[t]||esc(sub||""):esc(pname(betaProfU()))}</b></span><button type="button" class="yeski" data-p="old" aria-label="Eski görünüme dön">Eski</button><button class="b-ib" data-b="search" type="button" aria-label="Ara">${bic("srch",20)}</button></div>
     ${room?`<nav class="ytb" aria-label="${YTTL[t]} sayfaları">${room.map(([k,l])=>`<button type="button" data-yoda="${k}" ${k===here?'aria-current="page"':""}>${l}</button>`).join("")}</nav>`:""}${t==="takas"&&alt?`<p>${alt}</p>`:""}`;
   if(h._v!==html||!h.firstChild){ yMorph(h,html); h._v=html; }
   if(t==="puan") yLig(); else $("#ylig")?.remove();
