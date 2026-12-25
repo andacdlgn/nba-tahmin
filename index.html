@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Tarayıcı koruması (CSP): yalnızca bu adreslerden kod/veri yüklenir. Satır içi script özetlerini scripts/surum.py her sürümde yeniler. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ 'sha256-gNARWeGuMtBy0eNg3FzHxG3UGsC+PZjYDkBi3oebqGY=' 'sha256-zt32snLkPK1eQwHvI0MJBxNBNtB17mvc0diibGmeKuA=' 'sha256-HBulXKsjqr15WCszJqXvVhXBkTRYGWFRQO6wm0gwk3c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://a.espncdn.com https://media-cdn.cortextech.io https://media-cdn.incrowdsports.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com https://site.web.api.espn.com https://site.api.espn.com https://a.espncdn.com https://raw.githubusercontent.com https://www.gstatic.com https://api-live.euroleague.net https://live.euroleague.net http://127.0.0.1:9099 http://127.0.0.1:8085; frame-src https://nba-tahmin.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ 'sha256-gNARWeGuMtBy0eNg3FzHxG3UGsC+PZjYDkBi3oebqGY=' 'sha256-zt32snLkPK1eQwHvI0MJBxNBNtB17mvc0diibGmeKuA=' 'sha256-MHMZl7YLrqgyTf7PCYhtAS2ZY5AZWthDeAJtqXf8O9o=' 'sha256-MQUEhvNwC66aF+yPgZWw+lTO0wBdUdaASNXnl2tfGW8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://a.espncdn.com https://media-cdn.cortextech.io https://media-cdn.incrowdsports.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com https://site.web.api.espn.com https://site.api.espn.com https://a.espncdn.com https://raw.githubusercontent.com https://www.gstatic.com https://api-live.euroleague.net https://live.euroleague.net http://127.0.0.1:9099 http://127.0.0.1:8085; frame-src https://nba-tahmin.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- Çerçeve koruması (clickjacking): site başka bir sayfanın içinde açılırsa görünmez olur ve kendi penceresinde açılmaya çalışır -->
 <script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.href=window.location.href}catch(e){}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://site.web.api.espn.com" crossorigin>
 <link rel="preconnect" href="https://a.espncdn.com">
-<link rel="modulepreload" href="app.js?v=1.58.5">
+<link rel="modulepreload" href="app.js?v=1.58.6">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js" crossorigin>
@@ -48,12 +48,24 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script>
+// Yeni tasarımı açık olan telefonda (yalnız yönetici, bkz. app.js yAc) açılış ekranı bu gecenin ilk maçının renklerinde ikiye bölünür
+try{ if(localStorage.getItem("yeniU") && !localStorage.getItem("yeniKapali") && !/[?&]lg=el/.test(location.search)){ (function(){
+  var R = document.documentElement, c = [], ok = /^#[0-9a-f]{3,6}$/i, d = ["#1d428a","#fdb927","#fff","#121212"]; try{ c = JSON.parse(localStorage.getItem("yeniAc") || "[]"); }catch(e){}
+  if(!d.every(function(x,i){ return ok.test(c[i]); })) c = d; R.classList.add("yg"); d.forEach(function(x,i){ R.style.setProperty("--g"+(i+1), c[i]); });
+  var s = document.createElement("style"); s.textContent = 'html.yg{background:#0c0c0d}html.yg #splash{background:none;display:block;transition:none;overflow:hidden}html.yg :is(.sp-court,.sp-ball,.sp-shadow){display:none}html.yg #splash::before,html.yg #splash::after{content:"";position:absolute;inset:0;transition:transform .56s cubic-bezier(.32,.72,0,1)}html.yg #splash::before{background:var(--g1);clip-path:polygon(0 0,86% 0,14% 100%,0 100%)}html.yg #splash::after{background:var(--g2);clip-path:polygon(86% 0,100% 0,100% 100%,14% 100%)}html.yg .sp-title{position:absolute;inset:0;z-index:1;font-size:0}html.yg .sp-title::before,html.yg .sp-title::after{position:absolute;font:850 46px/1 Archivo,system-ui,sans-serif;letter-spacing:-.045em;transition:transform .56s cubic-bezier(.32,.72,0,1)}html.yg .sp-title::before{content:"NBA";left:22px;top:calc(env(safe-area-inset-top) + 26px);color:var(--g3)}html.yg .sp-title::after{content:"Tahmin";right:22px;bottom:calc(env(safe-area-inset-bottom) + 62px);color:var(--g4)}html.yg .sp-stage{position:absolute;z-index:2;left:50%;top:50%;width:72px;height:44px;margin:-22px 0 0 -36px;border-radius:16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'26\' height=\'12\' fill=\'none\' stroke=\'%23121212\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'m6 1-5 5 5 5M20 1l5 5-5 5\'/%3E%3C/svg%3E") center no-repeat;animation:ygc 1.5s cubic-bezier(.77,0,.175,1) infinite alternate;transition:opacity .16s}html.yg .sp-msg{position:absolute;z-index:2;left:0;right:22px;bottom:calc(env(safe-area-inset-bottom) + 34px);text-align:right;font:500 14px/1.3 Archivo,system-ui,sans-serif;color:var(--g4);transition:opacity .16s}html.yg #splash.out{opacity:1;visibility:visible;pointer-events:none}html.yg #splash.out::before,html.yg #splash.out .sp-title::before{transform:translateX(-101vw)}html.yg #splash.out::after,html.yg #splash.out .sp-title::after{transform:translateX(101vw)}html.yg #splash.out :is(.sp-stage,.sp-msg){opacity:0}@keyframes ygc{from{transform:translateX(-26px)}to{transform:translateX(26px)}}@media(min-width:700px){html.yg .sp-title::before,html.yg .sp-title::after{font-size:72px}}@media(prefers-reduced-motion:reduce){html.yg .sp-stage{animation:none}html.yg #splash{transition:opacity .2s}html.yg #splash.out{opacity:0}html.yg #splash.out::before,html.yg #splash.out::after,html.yg #splash.out .sp-title::before,html.yg #splash.out .sp-title::after{transform:none}}'; document.head.appendChild(s);
+  var f = document.createElement("link"); f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap"; document.head.appendChild(f);
+})(); } }catch(e){}
+</script>
+<script>
 // Açılış ekranı + sürüm kontrolü. Her güncellemede BUILD, version.json, app.js'deki VERSION ve
 // aşağıdaki ?v= numaraları birlikte artırılır (scripts/surum.py hepsini birden yapar).
-window.BUILD = "1.58.5";
+window.BUILD = "1.58.6";
 (function(){
-  var t0 = Date.now(), MIN = 1000, MAX = 8000, ready = false, done = false;
-  function hide(){ if(done) return; done = true; var s = document.getElementById("splash"); if(!s) return; s.classList.add("out"); setTimeout(function(){ s.remove(); }, 450); }
+  var yg = document.documentElement.classList.contains("yg"), bek = 0, t0 = Date.now(), MIN = yg ? 450 : 1000, MAX = 8000, ready = false, done = false;
+  function hide(){ if(done) return;
+    // yeni tasarımın stili gelmeden perde açılmaz (giriş ekranı görünüyorsa beklenmez)
+    if(yg && !document.documentElement.classList.contains("yeni") && bek < 40){ var a = document.getElementById("auth"); if(!a || a.classList.contains("hide")){ bek++; setTimeout(hide, 50); return; } }
+    done = true; var s = document.getElementById("splash"); if(!s) return; s.classList.add("out"); setTimeout(function(){ s.remove(); }, yg ? 640 : 450); }
   function tryHide(){ if(ready && Date.now() - t0 >= MIN) hide(); }
   window.addEventListener("app-ready", function(){ ready = true; setTimeout(hide, Math.max(0, MIN - (Date.now() - t0))); });
   // 12 sn içinde açılmazsa boş ekran yerine yeniden deneme seçeneği (önbelleği temizleyip yeniler)
@@ -83,7 +95,7 @@ window.BUILD = "1.58.5";
   }).catch(function(){});
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=1.58.5">
+<link rel="stylesheet" href="style.css?v=1.58.6">
 </head>
 <body>
 
@@ -266,6 +278,6 @@ window.BUILD = "1.58.5";
 
 <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=1.58.5"></script>
+<script type="module" src="app.js?v=1.58.6"></script>
 </body>
 </html>

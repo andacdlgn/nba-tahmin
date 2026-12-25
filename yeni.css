@@ -198,7 +198,7 @@ html.yeni.yeni.yeni{
 & .yt{color:var(--i);display:grid;min-width:0}& .yt.h{text-align:right}& .yt b{font-size:16.5px;font-weight:700;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}& .yt small{font-size:13px}& .yt.off,& .ys1.off,& .ys2.off{color:var(--muted)}& .ys1,& .ys2{color:var(--i);font-size:26px;font-weight:800;font-stretch:110%;letter-spacing:-.035em}
 & .ytm{background:var(--bg);color:var(--ink);padding:6px 11px;border-radius:10px;font-weight:700;font-size:16px}
 & .ybf{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 16px;font-size:14px;color:var(--muted)}& .ypk{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}& .ypk b{color:var(--ink);font-weight:600}& .ybf span{white-space:nowrap}& .ypt{min-width:30px;text-align:center;border-radius:7px;padding:3px 6px;font-weight:700;background:var(--panel-2);color:var(--muted)}& .ypt.p{background:var(--win);color:var(--bg)}& .ypt.m{background:var(--lose);color:var(--bg)}& .lv{font-style:normal;font-weight:700;color:var(--live)}
-& .x{display:grid;grid-template-rows:0fr;transition:grid-template-rows calc(300ms*var(--k)) var(--drawer)}& .x>div{overflow:hidden;visibility:hidden;transition:visibility 0s calc(300ms*var(--k))}& .on>.x{grid-template-rows:1fr}& .on>.x>div{visibility:visible;transition-delay:0s}& .yb.on{border-bottom:1px solid var(--line)}
+& .x{display:none}& :is(.on,.ac)>.x{display:block}& .x>div{overflow:hidden}& #ynBands>.yb{background:var(--bg)}& .yb.on{border-bottom:1px solid var(--line)}
 & .sfo,& .srg{padding:0 16px}& .srg{padding-bottom:20px}& .sfo .faceoff{border:0!important;padding:0;margin:0}& .faceoff .fo-side{background:none!important;border:0!important;outline:0!important;padding:6px 0;border-radius:0}& .faceoff .fo-tm{display:none}& .fo-vs{display:none}& .fo-body{display:block}& .fo-h{padding:8px 0!important}& .fo-res{border-top:1px solid var(--line);background:none;padding:10px 0;border-radius:0}& .fo-side:has(.fo-none){display:none}
 & .srg .rg{padding:0;width:100%;border:0!important}& .srg .rg-t{display:none}& .srg .rg-h{padding:12px 14px;background:var(--ink);color:var(--bg);border-radius:13px;font-size:15px;font-weight:700;margin:4px 0 12px}& .srg .rg-h *{color:var(--bg)}& .srg .ls-w,& .srg table{background:none}
 /* kişi ve takım satırları: renk bandı yazının üstünden geçer, okunurluk hep tam */
@@ -441,3 +441,20 @@ html.yeni.yeni.yeni.yeni.yeni{
 & .bq-card{margin:0 -16px;padding:4px 16px 18px!important;border:0!important}
 }
 @media(prefers-reduced-motion:reduce){html.yeni.yeni.yeni.yeni.yeni :is(.fl,.yk b,.yix i){transition-property:opacity!important}}
+/* geçişler */
+html.yeni::view-transition{background:var(--bg);pointer-events:none}
+html.yeni::view-transition-group(*){animation-duration:calc(380ms*var(--k,1));animation-timing-function:cubic-bezier(.32,.72,0,1)}
+html.yeni::view-transition-image-pair(*){isolation:auto}
+html.yeni::view-transition-old(*),html.yeni::view-transition-new(*){mix-blend-mode:normal;height:100%;object-fit:cover;object-position:top left}
+html.yeni[data-yv] #bNav{view-transition-name:yalt}html.yeni[data-yv] #ynStrip{view-transition-name:yserit}html.yeni[data-yv] #bHead .b-h1{view-transition-name:ybaslik}
+html.yeni:is([data-yv=ileri],[data-yv=geri]) .ytb{view-transition-name:yodalar}html.yeni:is([data-yv=ileri],[data-yv=geri]) .ytb [aria-current]{view-transition-name:yoda}
+html.yeni::view-transition-old(yalt),html.yeni::view-transition-old(yodalar){display:none}html.yeni::view-transition-new(yalt),html.yeni::view-transition-new(yodalar){animation:none}
+html.yeni:is([data-yv=ileri],[data-yv=geri])::view-transition-old(yserit){display:none}html.yeni:is([data-yv=ileri],[data-yv=geri])::view-transition-new(yserit){animation:none}
+html.yeni::view-transition-old(root){animation:yvSon calc(90ms*var(--k,1)) ease-out both}html.yeni::view-transition-new(root){animation:yvGel calc(200ms*var(--k,1)) cubic-bezier(.23,1,.32,1) calc(50ms*var(--k,1)) both}html.yeni[data-yv=yer]::view-transition-old(ybaslik){animation:yvSon calc(90ms*var(--k,1)) ease-out both}html.yeni[data-yv=yer]::view-transition-new(ybaslik){animation:yvGel calc(200ms*var(--k,1)) cubic-bezier(.23,1,.32,1) calc(50ms*var(--k,1)) both}
+@media(max-width:699px){
+html.yeni[data-yv=ileri]::view-transition-old(root){animation:yvSol calc(380ms*var(--k,1)) cubic-bezier(.32,.72,0,1) both}html.yeni[data-yv=ileri]::view-transition-new(root){animation:yvSag calc(380ms*var(--k,1)) cubic-bezier(.32,.72,0,1) both}
+html.yeni[data-yv=geri]::view-transition-old(root){animation:yvSag2 calc(380ms*var(--k,1)) cubic-bezier(.32,.72,0,1) both}html.yeni[data-yv=geri]::view-transition-new(root){animation:yvSol2 calc(380ms*var(--k,1)) cubic-bezier(.32,.72,0,1) both}}
+@keyframes yvSon{to{opacity:0}}@keyframes yvGel{from{opacity:0;transform:translateY(6px)}}
+@keyframes yvSol{to{transform:translateX(calc(-100% - var(--yx,0px)))}}@keyframes yvSag{from{transform:translateX(calc(100% + var(--yx,0px)))}}
+@keyframes yvSag2{to{transform:translateX(calc(100% - var(--yx,0px)))}}@keyframes yvSol2{from{transform:translateX(calc(-100% + var(--yx,0px)))}}
+html.yeni.yeni.yeni.yeni.yeni{& .yby{transition:scale calc(220ms*var(--k)) var(--out),opacity 160ms;@starting-style{scale:.8;opacity:0}}& .yst b.ok{transition:opacity 220ms var(--out),translate 220ms var(--out);@starting-style{opacity:0;translate:0 4px}}}
