@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.8";
+const VERSION = "1.58.9";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -8811,25 +8811,41 @@ function yCommit(f, g, v){
   const pg=$(".yprog span"), i=S.days[S.today].games.findIndex(x=>x.id===g.id); if(pg?.children[i] && !S.days[S.today].picks[g.id]?.[S.uid]) pg.children[i].style.setProperty("--w",".5");
   ySave(g);
 }
-/* parmağı birebir izler; dikey kaydırma tarayıcıda kalır */
+/* parmağı birebir izler; dikey kaydırma tarayıcıda kalır. Seçilmiş maç kilitlidir: önce dokunulur, sonra çekilir */
 document.addEventListener("pointerdown", e=>{
-  if(!YE() || e.button) return; const f=e.target.closest(".yf"); if(!f) return; const g=yGame(f.dataset.yg); if(!g||started(g)||yKayan()) return;
-  const kayitli=!BETA.deck&&!!S.days[S.today]?.picks[g.id]?.[S.uid], bas=performance.now();
-  const x0=e.clientX, y0=e.clientY, id=e.pointerId, R=f.getBoundingClientRect(), half=R.width/2-(f.classList.contains("shn")?74:44), from=yVal(g,yDraft(g)); let on=false, v=from, px=0;
-  const mv=ev=>{ if(ev.pointerId!==id) return; const dx=ev.clientX-x0, dy=ev.clientY-y0;
-      if(!on){ if(Math.abs(dy)>9 && Math.abs(dy)*1.5>Math.abs(dx)) return end(); if(Math.abs(dx)<14) return; on=true; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); }
-      px=from/MARGIN_MAX*half+dx; const over=Math.max(0,Math.abs(px)-half), c=Math.max(-half,Math.min(half,px)); v=Math.round(c/half*MARGIN_MAX); if(!v) v=c<0?-1:1;
+  if(!YE() || e.button) return; const f=e.target.closest(".yf"); if(!f||e.target.closest("[data-yfd]")) return; const g=yGame(f.dataset.yg); if(!g||started(g)||yKayan()) return; yDuzYaz();
+  const sn=f.classList.contains("shn"), from=yVal(g,yDraft(g)), kilit=!BETA.deck&&!!from&&yDuz!==g.id, bas=performance.now();
+  let x0=e.clientX; const y0=e.clientY, xi=x0, id=e.pointerId, R=f.getBoundingClientRect(), half=R.width/2-(sn?74:44), s=Math.sign(from); let on=false, v=from, L=[];
+  const mv=ev=>{ if(ev.pointerId!==id) return; const dy=ev.clientY-y0; let dx=ev.clientX-x0;
+      if(!on){ if(Math.abs(dy)>8 && Math.abs(dy)*2>Math.abs(dx)) return end(); if(Math.abs(dx)<18) return; if(kilit){ end(); return yKilitli(f,g,sn); }
+        on=true; x0+=Math.sign(dx)*18; dx=ev.clientX-x0; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); if(yDuz===g.id) yDuzSay(); }
+      let px=from/MARGIN_MAX*half+dx; if(s&&px*s<=0) px=px*s>-46?s*.01:px+s*46;   // karşı takıma geçmek belirgin bir çekiş ister
+      const over=Math.max(0,Math.abs(px)-half), c=Math.max(-half,Math.min(half,px)); v=Math.round(c/half*MARGIN_MAX); if(!v) v=c<0?-1:1; L.push([performance.now(),v]);
       yPaint(f,g,v); f.querySelector(".yk").style.setProperty("--ov", Math.sign(px)*Math.sqrt(over)*1.6+"px"); },
-    up=ev=>{ if(ev.pointerId!==id) return; const tap=!on, cancel=ev.type==="pointercancel"; end();
-      if(cancel){ yPaint(f,g,from); return; }
-      if(tap&&performance.now()-bas>600) return;
-      if(tap&&kayitli) return f.classList.contains("shn")?yCekHint(f):betaDeckOpen(g.id);
-      if(tap){ const sd=ev.clientX<R.left+R.width/2?-1:1; if(Math.sign(from)===sd){ if(!BETA.deck&&!f.classList.contains("shn")) betaDeckOpen(g.id); return; }
-        const m=+suggestMargin(g, sd<0?g.away.abbr:g.home.abbr)||5; v=sd*m; yPaint(f,g,v); setTimeout(()=>yCommit(f,g,v), 230*yk()); }
-      else yCommit(f,g,v); },
+    up=ev=>{ if(ev.pointerId!==id) return; const tap=!on, now=performance.now(); end();
+      if(ev.type==="pointercancel"){ yPaint(f,g,from); return; }
+      if(!tap){ const o=L.filter(p=>p[0]<=now-90).pop(); if(o&&Math.abs(o[1]-v)<=3){ v=o[1]; yPaint(f,g,v); }   // parmak kalkarken oynayan son sayı değil, durduğu sayı
+        if(v===from) return; if(sn) yDuzAc(f,g,1); return yCommit(f,g,v); }
+      if(now-bas>600||Math.abs(ev.clientX-xi)>12) return;
+      if(kilit) return sn?yDuzAc(f,g):betaDeckOpen(g.id);
+      const sd=ev.clientX<R.left+R.width/2?-1:1; if(s===sd){ if(!BETA.deck&&!sn) betaDeckOpen(g.id); return; }
+      if(yDuz===g.id&&now-yDuzT<450) return;
+      const m=+suggestMargin(g, sd<0?g.away.abbr:g.home.abbr)||5; v=sd*m; yPaint(f,g,v); if(sn) yDuzAc(f,g,1); setTimeout(()=>yCommit(f,g,v), 230*yk()); },
     end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); f.classList.remove("drag"); f.querySelector(".yk")?.style.setProperty("--ov","0px"); };
   addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up);
 });
+/* düzeltme hali: maça dokununca açılır; kaydırınca, başka yere dokununca ya da 8 sn sonra kapanır */
+let yDuz=null, yDuzT=0, yDuzY=0, yDuzS=0, yDuzB=0, yDuzF=null;
+const yDuzYaz = () => { clearTimeout(yDuzB); const h=yDuzF; yDuzF=null; h?.(); };   // bekleyen − + kaydı
+const yDuzSay = () => { clearTimeout(yDuzS); yDuzS=setTimeout(yDuzKap,8000); };
+function yDuzAc(f, g, sessiz){ if(yDuz!==g.id){ yDuzKap(); yDuz=g.id; yDuzT=performance.now(); yDuzY=scrollY; f.classList.add("duz"); if(!sessiz) yBar("Farkı çek ya da − ve + ile ayarla."); } yDuzSay(); }
+function yDuzKap(){ clearTimeout(yDuzS); yDuzYaz(); if(!yDuz) return; yDuz=null; $$(".yf.duz").forEach(x=>x.classList.remove("duz")); }
+function yKilitli(f, g, sn){ yBar("Tahminin kilitli, değişmedi.", "Değiştir", ()=>sn?yDuzAc($(`.yf[data-yg="${g.id}"]`)||f,g):betaDeckOpen(g.id)); }
+addEventListener("scroll", ()=>{ if(yDuz&&Math.abs(scrollY-yDuzY)>24) yDuzKap(); }, {passive:true});
+document.addEventListener("pointerdown", e=>{ if(yDuz&&!e.target.closest(`.ystg[data-yrow="${yDuz}"],#ybar`)) yDuzKap(); }, true);
+document.addEventListener("click", e=>{ const b=e.target.closest("[data-yfd]"); if(!b) return; const f=b.closest(".yf"), g=yGame(f.dataset.yg); if(!g||started(g)||yDuz!==g.id) return; yDuzSay();
+  const o=+f.querySelector(".yi").value, s=Math.sign(o)||1, v=s*Math.max(1,Math.min(MARGIN_MAX,Math.abs(o)+ +b.dataset.yfd)); if(v===o) return; f.querySelector(".yi").value=v; yPaint(f,g,v);
+  yDuzF=()=>yCommit($(`.yf[data-yg="${g.id}"]`)||f,g,v); clearTimeout(yDuzB); yDuzB=setTimeout(yDuzYaz,700); });
 document.addEventListener("input", e=>{ const r=e.target.closest?.(".yi"); if(!r) return; const f=r.closest(".yf"), g=yGame(f.dataset.yg); f.classList.add("kbd"); let v=+r.value; if(!v) return; yPaint(f,g,v); });
 document.addEventListener("change", e=>{ const r=e.target.closest?.(".yi"); if(!r||!+r.value) return; const f=r.closest(".yf"), id=f.dataset.yg; yCommit(f, yGame(id), +r.value); setTimeout(()=>$(`.yf[data-yg="${id}"] .yi`)?.focus({preventScroll:true}),60); });
 document.addEventListener("click", e=>{
@@ -8897,6 +8913,7 @@ document.addEventListener("pointerdown", e=>{
 // topuzun gidebileceği yol, alanın genişliğine göre
 const yRO = new ResizeObserver(()=>$$(".yf").forEach(f=>f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?74:44)+"px"))); 
 const yMO = new MutationObserver(m=>{ if(YE()) for(const f of $$(".yf")) if(!f.style.getPropertyValue("--hw")) f.style.setProperty("--hw", f.clientWidth/2-(f.classList.contains("shn")?74:44)+"px"); });
+addEventListener("pagehide", ()=>yDuzYaz());
 
 /* ====================================================== GECE EKSENİ 
    Skorlar, Tahminler, Gece özeti ve Canlı ayrı sayfa değildir; aynı fonksiyonlar çizer, hepsi seçili gecenin altında toplanır. */
@@ -9189,7 +9206,7 @@ function yStage(g, D){
   const miss=[!v&&"kazanan",!d.scorerId&&"skorer"].filter(Boolean), same=my&&my.winner===d.winner&&my.margin===d.margin&&my.scorerId===d.scorerId;
   const st=same?`<b class="ok">Kaydedildi</b>`:BETA.ysv===g.id?`<b>Kaydediliyor</b>`:`<span>${trCap(trJoin(miss))||"Tahmin"} eksik</span>`;
   return `<section class="ystg ${same?"tamam":""}" id="st${g.id}" data-yrow="${g.id}" style="--ca:${c.a};--ch:${c.h};--ia:${c.ia};--ih:${c.ih}" aria-label="${escA(g.away.name)}, ${escA(g.home.name)}">
-    ${yField(g).replace('class="yf ','class="yf shn ').replace('<small>','<small>Dep · ').replace(/<small>(?!Dep)/,'<small>Ev · ').replace(/<b>([^<]{11,})<\/b>/g,'<b class="uz">$1</b>')}
+    ${yField(g).replace(/<\/div>\s*$/,'<span class="yfd"><button type="button" data-yfd="-1" aria-label="Farkı bir azalt">−</button><button type="button" data-yfd="1" aria-label="Farkı bir artır">+</button></span></div>').replace('class="yf ',`class="yf shn ${yDuz===g.id?"duz ":""}`).replace('<small>','<small>Dep · ').replace(/<small>(?!Dep)/,'<small>Ev · ').replace(/<b>([^<]{11,})<\/b>/g,'<b class="uz">$1</b>')}
     <div class="ysc2"><div class="ysh"><b>En skorer</b><span>${d.scorerName?esc(d.scorerName)+(yInj(d.scorerId)?`, <em>${yInj(d.scorerId).toLocaleLowerCase("tr")}</em>`:""):"Maçın en çok sayı atanı, +1"}</span></div><div class="yscs" data-sc="${g.id}">${L.map(p=>`<button type="button" data-yscp="${g.id}" data-id="${escA(p.id)}" data-name="${escA(p.name)}" aria-pressed="${p.id===d.scorerId}" class="${p.t===g.away.abbr?"a":p.t===g.home.abbr?"h":""}">${faceImg(p.id,"yfc")}<b>${esc(bSur(p.name))}</b><small class="tnum">${p.v!=null?p.v.toFixed(1).replace(".",","):"–"}</small>${yInj(p.id)?`<em>${yInj(p.id)}</em>`:""}</button>`).join("")}<button type="button" class="hep" data-ysc="${g.id}"><i>${bic("srch",22)}</i><b>Tüm kadro</b><small>ara</small></button></div></div>
     <div class="ysf"><button type="button" class="ybn" data-ybk="${g.id}" aria-pressed="${conf}" ${night?"":"disabled"}><b>${conf?"Bankon":"Banko yap"}</b><small>2 kat, bilemezsen -1</small></button><button type="button" class="ybn" data-yinf="${g.id}"><b>Maç önü</b><small>Form, sakatlar, istatistik</small></button>
     <span class="yst"><b class="tnum">${timeTR(g.start)}${multOf(g)>1?` · ${g.cup?"Kupa ":""}×2`:""}</b>${st}</span></div></section>`;
@@ -9232,7 +9249,6 @@ function yKayit(g, was){ const D=S.days[S.today], p=D.picks[g.id]?.[S.uid]; if(!
   if(was){ if(geri||(was.winner===p.winner&&was.margin===p.margin&&was.scorerId===p.scorerId)) return geri&&yBar("Geri alındı"); return yBar(`${ad(p.winner)} ${+p.margin>=MARGIN_MAX?MARGIN_MAX+"+":p.margin}, ${bSur(p.scorerName)} oldu`,"Geri al",()=>{ if(started(g)) return toast("Bu maç kilitlendi."); Object.assign(yDraft(g),{winner:was.winner,margin:was.margin,scorerId:was.scorerId,scorerName:was.scorerName,autoS:false,autoM:false}); yKayit.geri=1; ySave(g); }); }
   const G=D.games.filter(x=>!started(x)), i=G.findIndex(x=>x.id===g.id), n=[...G.slice(i+1),...G.slice(0,i)].find(x=>!D.picks[x.id]?.[S.uid]), d=D.daily[S.uid]||{};
   if(n) return yBar("Kaydedildi","Sıradaki maç",()=>yTo($("#st"+n.id)||$(`[data-yrow="${n.id}"]`))); if($("#stx")&&(!d.q||!d.dayPlayerId||!d.confGame)) return yBar("Bütün maçlar tamam","Gecenin sorusu",()=>yTo($("#stx"))); yBar("Bütün maçlar tamam"); }
-function yCekHint(f){ yBar("Tahminin kayıtlı. Değiştirmek için takıma doğru çek."); const k=f.querySelector(".yk b"); if(k&&!yCalm.matches) k.animate([{translate:"0"},{translate:"-9px"},{translate:"9px"},{translate:"0"}],{duration:380*yk(),easing:"cubic-bezier(.77,0,.175,1)"}); }
 // geri dönüşü zor düğmeler iki dokunuş ister; ikincisi gelmezse düğme eski hâline döner
 function yOnay(b, l, s){ const T=b.querySelector("b")||b, A=b.querySelector("small"); if(b._on){ clearTimeout(b._on); b._son(); return true; } const o=T.textContent, q=A?.textContent, w=b.offsetWidth; T.textContent=l; if(A) A.textContent=s||""; b.style.minWidth=w+"px"; b.classList.add("onay"); b._son=()=>{ b._on=0; b.classList.remove("onay"); b.style.minWidth=""; if(T.textContent===l) T.textContent=o; if(A&&A.textContent===(s||"")) A.textContent=q; }; b._on=setTimeout(b._son,3500); return false; }
 document.addEventListener("click", e=>{ const b=e.target.closest(".yeski"); if(b&&YE()&&!yOnay(b,"Eskiye dön?")){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);

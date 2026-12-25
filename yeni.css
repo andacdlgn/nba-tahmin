@@ -498,3 +498,9 @@ html.yeni[data-yv=geri]::view-transition-old(root){animation:yvSag2 calc(380ms*v
 @keyframes yvSol{to{transform:translateX(calc(-100% - var(--yx,0px)))}}@keyframes yvSag{from{transform:translateX(calc(100% + var(--yx,0px)))}}
 @keyframes yvSag2{to{transform:translateX(calc(100% - var(--yx,0px)))}}@keyframes yvSol2{from{transform:translateX(calc(-100% + var(--yx,0px)))}}
 html.yeni.yeni.yeni.yeni.yeni{& .yby{transition:scale calc(220ms*var(--k)) var(--out),opacity 160ms;@starting-style{scale:.8;opacity:0}}& .yst b.ok{transition:opacity 220ms var(--out),translate 220ms var(--out);@starting-style{opacity:0;translate:0 4px}}}
+html.yeni.yeni.yeni.yeni.yeni{
+& .yf .yfd{position:absolute;z-index:2;display:flex;gap:6px;top:12px;right:12px;visibility:hidden;opacity:0;transform:scale(.94);transition:opacity calc(160ms*var(--k)) var(--out),transform calc(160ms*var(--k)) var(--out),visibility 0s calc(160ms*var(--k))}& .yf.ph .yfd{top:auto;right:auto;bottom:12px;left:12px}
+& .yf.duz:is(.pa,.ph) .yfd{visibility:visible;opacity:1;transform:none;transition-delay:0s}& .yf.drag .yfd{opacity:0!important}
+& .yfd button{border:0;padding:0;width:46px;height:46px;border-radius:14px;background:#fff;color:#121212;font-size:26px;font-weight:700;line-height:1;touch-action:manipulation;transition:transform 120ms var(--out)}& .yfd button:active{transform:scale(.95)}
+& .yf.shn::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #fff;opacity:0;pointer-events:none;transition:opacity calc(160ms*var(--k)) var(--out)}& .yf.shn.duz::after{opacity:1}
+}
