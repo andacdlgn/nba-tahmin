@@ -394,7 +394,7 @@ html.yeni.yeni.yeni.yeni.yeni{
 & .ysf .ybn{background:none;border:0;min-height:46px;padding:3px 9px;text-align:left;color:var(--ink);cursor:pointer;border-radius:13px;display:grid;align-content:center;transition:transform 160ms var(--out)}& .ysf .ybn:active{transform:scale(.97)}& .ysf .ybn b{font-size:15.5px;font-weight:650;white-space:nowrap}& .ysf .ybn small{font-size:12.5px;color:var(--muted);white-space:nowrap}
 & .ysf .ybn[aria-pressed=true]{background:var(--ink);color:var(--bg)}& .ysf .ybn[aria-pressed=true] small{color:var(--bg)}& .ysf .ybn:disabled{opacity:.45}
 & .yst{display:grid;justify-items:end;font-size:13px;color:var(--muted);text-align:right;padding-right:6px;min-width:0}& .yst b{color:var(--ink);font-size:15.5px;font-weight:650;white-space:nowrap}& .yst b.ok{color:var(--win);font-size:13px}
-@media(max-width:374px){& .ysf{grid-template-columns:1fr 1fr}& .yst{grid-column:1/-1;grid-row:1;display:flex;justify-content:space-between;padding:0 9px 4px}}
+@media(max-width:374px){& .ysf{grid-template-columns:1fr 1fr!important}& .yst{grid-column:1/-1;grid-row:1;display:flex;justify-content:space-between;padding:0 9px 4px}}
 /* ekstralar */
 & .yexs{padding:22px 16px 14px}& .yexs h2{font-size:23px;font-weight:800;font-stretch:100%;letter-spacing:-.04em;line-height:1.08;margin:0;text-wrap:balance}& .yexs>p{margin:10px 0 16px;color:var(--muted);font-size:15px}
 & .yeh{display:grid;grid-template-columns:1fr 1fr;margin:0 -16px 14px}& .yeh button{height:72px;border:0;font:inherit;font-size:26px;font-weight:850;font-stretch:100%;letter-spacing:-.04em;cursor:pointer;background:var(--panel-2);color:var(--ink);transition:background-color 180ms,color 180ms}& .yeh button+button{border-left:4px solid var(--bg)}& .yeh button[aria-pressed=true]{background:var(--ink);color:var(--bg)}& .yeh:has([aria-pressed=true]) button[aria-pressed=false]{color:var(--muted)}
@@ -468,6 +468,13 @@ html.yeni.yeni.yeni.yeni.yeni{
 }
 html.yeni.yeni.yeni.yeni.yeni{
 & .yscs em,& .yer em,& .yin,& .ysh em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--amber-ink);white-space:nowrap}& .ysh em{font-size:14.5px}& .yscs button{align-content:start}& .yscs em{margin-top:1px}& .yscs [aria-pressed=true] em{color:var(--bg)}
+/* geri al çubuğu */
+& #ybar{position:fixed;z-index:29;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));width:min(calc(100vw - 20px),440px);display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 6px 4px 18px;border-radius:18px;background:var(--ink);color:var(--bg);transform:translate(-50%,calc(100% + 20px));opacity:0;visibility:hidden;transition:transform calc(260ms*var(--k)) var(--drawer),opacity 180ms,visibility 0s 260ms}& #ybar.ac{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform calc(380ms*var(--k)) var(--drawer),opacity 180ms,visibility 0s}& #ybar span{flex:1;min-width:0;font-size:15px;line-height:1.25;padding:8px 0}& #ybar button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:13px;background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg);font-size:15px;font-weight:650;cursor:pointer;transition:transform 160ms var(--out)}& #ybar button:active{transform:scale(.97)}
+& body:has(#ybar.ac) .toast{display:none!important}& body:has(#ybar.ac) :is(#bStrip,#bLtStrip){opacity:0;pointer-events:none}
+/* düğme düğmeye benzer, seçimler birbirinden ayrı durur */
+& .ysf{grid-template-columns:auto auto 1fr;gap:8px;padding:8px 14px 14px}& .ysf .ybn{background:var(--panel-2);padding:5px 13px}& .onay,& .ysf .ybn.onay{background:var(--amber)!important;color:#121212!important}& .onay small,& .ysf .ybn.onay small{color:#121212!important}
+& .yeh{margin:0 0 16px;gap:10px}& .yeh button{height:58px;font-size:20px;font-weight:750;border-radius:16px}& .yeh button+button{border-left:0}
+& .ystg.tamam .yf.shn{cursor:default}
 /* maçsız gece: aynı cümle bir kez */
 & #ynBody[data-gun=bu][data-st=bos] #results,& #ynBody[data-gun=bu] #ynBos>p,& .b-empty .ico{display:none}& #ynBody[data-gun=bu][data-st=bos] #bg{order:1}& #ynBody[data-gun=bu][data-st=bos] #ynBos{order:2}& .b-empty b{font-size:21px;font-weight:750;letter-spacing:-.03em}& .b-empty{border-top:0!important}
 & .yls b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.15}

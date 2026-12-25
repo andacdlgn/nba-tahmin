@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.7";
+const VERSION = "1.58.8";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -8795,9 +8795,9 @@ setInterval(()=>{ if(YE()) yTick(); }, 1000);
 const yGame = id => S.days[S.today]?.games.find(g=>g.id===id);
 async function ySave(g){
   const d=yDraft(g); if(!(d.winner&&d.margin&&d.scorerId) || BETA.deck){ if(!BETA.deck&&S.tab==="bugece"&&yMode()==="sahne") setTimeout(betaTonight,280*yk()); return; }
-  S.day=S.today; const D=S.days[S.today], was=D.picks[g.id]?.[S.uid]; await savePick(g,{quiet:true});
+  S.day=S.today; const D=S.days[S.today], was=D.picks[g.id]?.[S.uid]&&{...D.picks[g.id][S.uid]}; await savePick(g,{quiet:true});
   if(S.tab==="bugece"){ betaTonight(); betaHead(); } betaStrip(); betaNav(BTABS[S.tab]??"");
-  if(!was && D.picks[g.id]?.[S.uid] && !(S.tab==="bugece"&&yMode()==="sahne")) toast("Tahmin kaydedildi.");
+  if(S.tab==="bugece") yKayit(g, was);
 }
 function yPaint(f, g, v){
   const k=f.querySelector(".yk"), a=Math.abs(v); k.style.setProperty("--v", v); f.classList.toggle("pa",v<0); f.classList.toggle("ph",v>0);
@@ -8809,18 +8809,21 @@ function yCommit(f, g, v){
   if(BETA.deck){ betaDeckPaint(); return; }
   const r=f.closest("[data-yrow]"), s=r?.querySelector(".ysc span"); if(s) s.innerHTML="<b>En skoreri seç</b>";
   const pg=$(".yprog span"), i=S.days[S.today].games.findIndex(x=>x.id===g.id); if(pg?.children[i] && !S.days[S.today].picks[g.id]?.[S.uid]) pg.children[i].style.setProperty("--w",".5");
-  const was=S.days[S.today].picks[g.id]?.[S.uid]; ySave(g).then(()=>yDone(g,was));
+  ySave(g);
 }
 /* parmağı birebir izler; dikey kaydırma tarayıcıda kalır */
 document.addEventListener("pointerdown", e=>{
-  if(!YE() || e.button) return; const f=e.target.closest(".yf"); if(!f) return; const g=yGame(f.dataset.yg); if(!g||started(g)) return;
+  if(!YE() || e.button) return; const f=e.target.closest(".yf"); if(!f) return; const g=yGame(f.dataset.yg); if(!g||started(g)||yKayan()) return;
+  const kayitli=!BETA.deck&&!!S.days[S.today]?.picks[g.id]?.[S.uid], bas=performance.now();
   const x0=e.clientX, y0=e.clientY, id=e.pointerId, R=f.getBoundingClientRect(), half=R.width/2-(f.classList.contains("shn")?74:44), from=yVal(g,yDraft(g)); let on=false, v=from, px=0;
   const mv=ev=>{ if(ev.pointerId!==id) return; const dx=ev.clientX-x0, dy=ev.clientY-y0;
-      if(!on){ if(Math.abs(dy)>9 && Math.abs(dy)>Math.abs(dx)) return end(); if(Math.abs(dx)<6) return; on=true; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); }
+      if(!on){ if(Math.abs(dy)>9 && Math.abs(dy)*1.5>Math.abs(dx)) return end(); if(Math.abs(dx)<14) return; on=true; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); }
       px=from/MARGIN_MAX*half+dx; const over=Math.max(0,Math.abs(px)-half), c=Math.max(-half,Math.min(half,px)); v=Math.round(c/half*MARGIN_MAX); if(!v) v=c<0?-1:1;
       yPaint(f,g,v); f.querySelector(".yk").style.setProperty("--ov", Math.sign(px)*Math.sqrt(over)*1.6+"px"); },
     up=ev=>{ if(ev.pointerId!==id) return; const tap=!on, cancel=ev.type==="pointercancel"; end();
       if(cancel){ yPaint(f,g,from); return; }
+      if(tap&&performance.now()-bas>600) return;
+      if(tap&&kayitli) return f.classList.contains("shn")?yCekHint(f):betaDeckOpen(g.id);
       if(tap){ const sd=ev.clientX<R.left+R.width/2?-1:1; if(Math.sign(from)===sd){ if(!BETA.deck&&!f.classList.contains("shn")) betaDeckOpen(g.id); return; }
         const m=+suggestMargin(g, sd<0?g.away.abbr:g.home.abbr)||5; v=sd*m; yPaint(f,g,v); setTimeout(()=>yCommit(f,g,v), 230*yk()); }
       else yCommit(f,g,v); },
@@ -8965,9 +8968,10 @@ function yBos(d){ let b=$("#ynBos"); if(!d) return b?.remove(); const has=x=>S.d
 document.addEventListener("click", e=>{ const b=e.target.closest("[data-yd]"); if(b) yGo(b.dataset.yd); const h=e.target.closest("[data-yh]"); if(h){ const [t,s]=h.dataset.yh.split("/"); if(s) S.nba.sub=s; if(location.hash==="#"+t){ render.nbaAt=0; route(); } else { BETA.navDepth=(BETA.navDepth||0)+1; location.hash="#"+t; } scrollTo(0,0); } });
 /* yana kaydırınca gece değişir; maç alanı ve kendi içinde kayan şeritler kendi hareketini korur */
 document.addEventListener("pointerdown", e=>{ if(!YE()||e.button||S.tab!=="bugece"||e.pointerType==="mouse") return; const b=e.target.closest("#ynBody"); if(!b||e.target.closest(".yf,.yscs,.yix,input,.chips,.b-chips,.b-seg,table,.ls-w")) return;
-  const x=e.clientX,y=e.clientY,id=e.pointerId,t=performance.now(); let on=0,dx=0; const mv=m=>{ if(m.pointerId!==id) return; dx=m.clientX-x; const dy=m.clientY-y; if(!on){ if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)) return end(); if(Math.abs(dx)<10) return; on=1; } b.style.transform=`translateX(${dx*.85}px)`; },
+  if(e.clientX<24||e.clientX>innerWidth-24||yKayan()) return;
+  const x=e.clientX,y=e.clientY,id=e.pointerId,t=performance.now(); let on=0,dx=0; const mv=m=>{ if(m.pointerId!==id) return; dx=m.clientX-x; const dy=m.clientY-y; if(!on){ if(Math.abs(dy)>10&&Math.abs(dy)*2>Math.abs(dx)) return end(); if(Math.abs(dx)<20) return; on=1; } b.style.transform=`translateX(${dx*.85}px)`; },
     up=m=>{ if(m.pointerId!==id) return; end(); if(!on) return; addEventListener("click",ev=>{ ev.stopPropagation(); ev.preventDefault(); },{capture:true,once:true}); setTimeout(()=>dispatchEvent(new Event("yclr")),0);
-      if(m.type!=="pointercancel"&&(Math.abs(dx)>90||Math.abs(dx)/(performance.now()-t)>.45)){ const k=dx<0?1:-1, bt=$(`#ynStrip [data-yd="${shiftDay(YDAY(),k)}"]`); if(bt){ yGo.dx=dx*.85; yGo(bt.dataset.yd,k); yGo.dx=0; return; } b.style.transform=""; }
+      if(m.type!=="pointercancel"&&(Math.abs(dx)>140||(Math.abs(dx)>70&&Math.abs(dx)/(performance.now()-t)>.6))){ const k=dx<0?1:-1, bt=$(`#ynStrip [data-yd="${shiftDay(YDAY(),k)}"]`); if(bt){ yGo.dx=dx*.85; yGo(bt.dataset.yd,k); yGo.dx=0; return; } b.style.transform=""; }
       const f=b.style.transform; b.style.transform=""; if(f) b.animate([{transform:f},{transform:"none"}],{duration:240*yk(),easing:YOUT}); },
     end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); };
   addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up); });
@@ -9216,9 +9220,22 @@ const yTo = el => { if(!el) return; const b=($(".yidx")?.offsetHeight||0)+($("#y
 // kadro şeridinin yeri yeniden çizimde korunur
 const ySx={}; document.addEventListener("scroll", e=>{ const s=e.target; if(s.dataset?.sc) ySx[s.dataset.sc]=s.scrollLeft; }, true);
 function yAfterTonight(){ $$(".yscs").forEach(s=>{ const x=ySx[s.dataset.sc]; if(x) s.scrollLeft=x; }); yIzle(); }
-async function yDone(g, was){ // ilk kez tamamlanınca sıradaki eksik maça geçer
-  const D=S.days[S.today]; if(was||!D.picks[g.id]?.[S.uid]||yMode()!=="sahne") return; const G=D.games.filter(x=>!started(x)), i=G.findIndex(x=>x.id===g.id), n=[...G.slice(i+1),...G.slice(0,i)].find(x=>!D.picks[x.id]?.[S.uid]);
-  setTimeout(()=>yTo(n?$("#st"+n.id):$("#stx")), 520*yk()); }
+/* ---- yanlış dokunmaya karşı: sayfa kendiliğinden kaymaz, kayıtlı seçim tek dokunuşla değişmez, değişen her şey geri alınabilir */
+let ySonK=0; addEventListener("scroll", ()=>{ ySonK=performance.now(); }, {passive:true,capture:true});
+const yKayan = () => performance.now()-ySonK<200;   // kayan sayfayı durduran dokunuş seçim sayılmaz
+let yDur=false; addEventListener("pointerdown", e=>{ yDur=YE()&&e.pointerType==="touch"&&yKayan()&&!!e.target.closest?.("[data-view]"); }, true);
+addEventListener("click", e=>{ if(yDur&&e.target.closest?.("[data-view]")){ e.preventDefault(); e.stopImmediatePropagation(); } yDur=false; }, true);
+function yBar(t, l, fn){ let b=$("#ybar"); if(!b){ document.body.insertAdjacentHTML("beforeend",'<div id="ybar" role="status"><span></span><button type="button"></button></div>'); b=$("#ybar"); b.querySelector("button").onclick=()=>{ const f=b._f; yBarK(); f?.(); }; }
+  b.querySelector("span").textContent=t; const k=b.querySelector("button"); k.textContent=l||""; k.hidden=!l; b._f=fn; b.offsetWidth; b.classList.add("ac"); clearTimeout(b._t); b._t=setTimeout(yBarK, l?6000:2400); }
+const yBarK = () => { const b=$("#ybar"); if(b){ b.classList.remove("ac"); b._f=null; clearTimeout(b._t); } };
+function yKayit(g, was){ const D=S.days[S.today], p=D.picks[g.id]?.[S.uid]; if(!p) return; const ad=x=>x===g.home.abbr?g.home.name:g.away.name, geri=yKayit.geri; yKayit.geri=0;
+  if(was){ if(geri||(was.winner===p.winner&&was.margin===p.margin&&was.scorerId===p.scorerId)) return geri&&yBar("Geri alındı"); return yBar(`${ad(p.winner)} ${+p.margin>=MARGIN_MAX?MARGIN_MAX+"+":p.margin}, ${bSur(p.scorerName)} oldu`,"Geri al",()=>{ if(started(g)) return toast("Bu maç kilitlendi."); Object.assign(yDraft(g),{winner:was.winner,margin:was.margin,scorerId:was.scorerId,scorerName:was.scorerName,autoS:false,autoM:false}); yKayit.geri=1; ySave(g); }); }
+  const G=D.games.filter(x=>!started(x)), i=G.findIndex(x=>x.id===g.id), n=[...G.slice(i+1),...G.slice(0,i)].find(x=>!D.picks[x.id]?.[S.uid]), d=D.daily[S.uid]||{};
+  if(n) return yBar("Kaydedildi","Sıradaki maç",()=>yTo($("#st"+n.id)||$(`[data-yrow="${n.id}"]`))); if($("#stx")&&(!d.q||!d.dayPlayerId||!d.confGame)) return yBar("Bütün maçlar tamam","Gecenin sorusu",()=>yTo($("#stx"))); yBar("Bütün maçlar tamam"); }
+function yCekHint(f){ yBar("Tahminin kayıtlı. Değiştirmek için takıma doğru çek."); const k=f.querySelector(".yk b"); if(k&&!yCalm.matches) k.animate([{translate:"0"},{translate:"-9px"},{translate:"9px"},{translate:"0"}],{duration:380*yk(),easing:"cubic-bezier(.77,0,.175,1)"}); }
+// geri dönüşü zor düğmeler iki dokunuş ister; ikincisi gelmezse düğme eski hâline döner
+function yOnay(b, l, s){ const T=b.querySelector("b")||b, A=b.querySelector("small"); if(b._on){ clearTimeout(b._on); b._son(); return true; } const o=T.textContent, q=A?.textContent, w=b.offsetWidth; T.textContent=l; if(A) A.textContent=s||""; b.style.minWidth=w+"px"; b.classList.add("onay"); b._son=()=>{ b._on=0; b.classList.remove("onay"); b.style.minWidth=""; if(T.textContent===l) T.textContent=o; if(A&&A.textContent===(s||"")) A.textContent=q; }; b._on=setTimeout(b._son,3500); return false; }
+document.addEventListener("click", e=>{ const b=e.target.closest(".yeski"); if(b&&YE()&&!yOnay(b,"Eskiye dön?")){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("click", async e=>{
   if(!YE()) return; const T=e.target, q=s=>T.closest(s); let b;
   if(b=q("[data-yst]")) return b.dataset.yst ? yTo($("#"+b.dataset.yst)) : yTo($(`[data-yrow="${b.dataset.g}"]`));
@@ -9226,9 +9243,9 @@ document.addEventListener("click", async e=>{
   if(b=q("[data-yinf]")){ const g=yGame(b.dataset.yinf); return g&&openInfo(g); }
   if(b=q("[data-yscp]")){ const g=yGame(b.dataset.yscp); if(!g||started(g)) return; const d=yDraft(g), was=S.days[S.today].picks[g.id]?.[S.uid]; d.scorerId=b.dataset.id; d.scorerName=b.dataset.name; d.autoS=false;
     b.parentElement.querySelectorAll("[data-yscp]").forEach(x=>x.setAttribute("aria-pressed",x===b)); const n=b.closest(".ysc2").querySelector(".ysh span"); if(n) n.textContent=d.scorerName;
-    if(d.winner&&d.margin){ await ySave(g); yDone(g,was); } else toast("Şimdi kazanan takıma doğru çek."); return; }
-  if(b=q("[data-ybk]")){ const g=yGame(b.dataset.ybk), D=S.days[S.today]; if(!g||started(g)) return; if(D.daily[S.uid]?.confGame===g.id) return toast("Bankoyu başka maça taşıyabilirsin, kaldıramazsın."); if(!D.picks[g.id]?.[S.uid]) return toast("Önce bu maçın tahminini tamamla."); S.day=S.today; await saveDaily({confGame:g.id,confStart:g.nightBase}); betaTonight(); return; }
-  if(b=q("[data-yq]")){ S.day=S.today; await saveDaily({q:b.dataset.yq}); betaTonight(); return; }
+    if(d.winner&&d.margin) await ySave(g); else toast("Şimdi kazanan takıma doğru çek."); return; }
+  if(b=q("[data-ybk]")){ const g=yGame(b.dataset.ybk), D=S.days[S.today]; if(!g||started(g)) return; if(D.daily[S.uid]?.confGame===g.id) return toast("Bankoyu başka maça taşıyabilirsin, kaldıramazsın."); if(!D.picks[g.id]?.[S.uid]) return toast("Önce bu maçın tahminini tamamla."); if(!yOnay(b,"Emin misin?","Tekrar dokun")) return; S.day=S.today; await saveDaily({confGame:g.id,confStart:g.nightBase}); betaTonight(); yBar(`Bankon: ${g.away.name}, ${g.home.name}`); return; }
+  if(b=q("[data-yq]")){ const o=S.days[S.today].daily[S.uid]?.q, y=b.dataset.yq; if(o===y) return; const yaz=async v=>{ S.day=S.today; await saveDaily({q:v}); betaTonight(); }; await yaz(y); o?yBar(`Cevabın ${y==="y"?"Evet":"Hayır"} oldu`,"Geri al",()=>yaz(o)):yBar(`Cevabın: ${y==="y"?"Evet":"Hayır"}`); return; }
 });
 
 /* ---- sayfalar: alt çubukta beş yer, her şeyin listesi Menü'de. NBA ve Sen'in alt sayfaları başlığın altında, hepsi görünür */
@@ -9278,10 +9295,10 @@ function yGit(k, dir, dx, v){ if(k[0]==="+"){ if(v) v.style.transform=""; return
 const yGir = dir => { if(yCalm.matches) return; const m=$(`#view-${S.tab}`); requestAnimationFrame(()=>m?.animate([{transform:`translateX(${dir*40}%)`,opacity:.1},{transform:"none",opacity:1}],{duration:300*yk(),easing:"cubic-bezier(.32,.72,0,1)"})); };
 document.addEventListener("pointerdown", e=>{ if(!YE()||e.button||e.pointerType==="mouse"||S.tab==="bugece") return; const v=e.target.closest(`#view-${S.tab}`), R=YROOM[YPAR[S.tab]]; if(!v||!R||e.target.closest("input,select,textarea,table,.cl-tbl,.b-seg,.seg2")) return;
   for(let n=e.target;n&&n!==v;n=n.parentElement) if(n.scrollWidth>n.clientWidth+4&&/auto|scroll/.test(getComputedStyle(n).overflowX)) return;
-  const i=R.findIndex(x=>x[0]===yHere()), x=e.clientX, y=e.clientY, id=e.pointerId; if(i<0) return; let on=0, dx=0, L=[[e.timeStamp,x]];
-  const mv=m=>{ if(m.pointerId!==id) return; dx=m.clientX-x; const dy=m.clientY-y; if(!on){ if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*.9) return end(); if(Math.abs(dx)<14) return; on=1; } L.push([m.timeStamp,m.clientX]); if(L.length>5) L.shift(); const n=R[i+(dx<0?1:-1)]; v.style.transform=`translateX(${n?dx:Math.sign(dx)*Math.sqrt(Math.abs(dx))*3}px)`; },
+  const i=R.findIndex(x=>x[0]===yHere()), x=e.clientX, y=e.clientY, id=e.pointerId; if(i<0||x<24||x>innerWidth-24||yKayan()) return; let on=0, dx=0, L=[[e.timeStamp,x]];
+  const mv=m=>{ if(m.pointerId!==id) return; dx=m.clientX-x; const dy=m.clientY-y; if(!on){ if(Math.abs(dy)>10&&Math.abs(dy)*2>Math.abs(dx)) return end(); if(Math.abs(dx)<20) return; on=1; } L.push([m.timeStamp,m.clientX]); if(L.length>5) L.shift(); const n=R[i+(dx<0?1:-1)]; v.style.transform=`translateX(${n?dx:Math.sign(dx)*Math.sqrt(Math.abs(dx))*3}px)`; },
     up=m=>{ if(m.pointerId!==id) return; end(); if(!on) return; const st=c=>{ c.stopPropagation(); c.preventDefault(); }; addEventListener("click",st,{capture:true,once:true}); setTimeout(()=>removeEventListener("click",st,true),60);
-      const vx=(L.at(-1)[1]-L[0][1])/Math.max(1,L.at(-1)[0]-L[0][0]), k=dx<0?1:-1, n=R[i+k], go=n&&m.type!=="pointercancel"&&(Math.abs(vx)>.35?Math.sign(vx)===-k:Math.abs(dx)>v.clientWidth*.38), f=v.style.transform;
+      const vx=(L.at(-1)[1]-L[0][1])/Math.max(1,L.at(-1)[0]-L[0][0]), k=dx<0?1:-1, n=R[i+k], go=n&&m.type!=="pointercancel"&&(Math.abs(vx)>.5&&Math.abs(dx)>60?Math.sign(vx)===-k:Math.abs(dx)>v.clientWidth*.42), f=v.style.transform;
       if(go) return yGit(n[0],k,dx,v); v.style.transform=""; if(!yCalm.matches) v.animate([{transform:f},{transform:"none"}],{duration:240*yk(),easing:YOUT}); },
     end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); };
   addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up); });
