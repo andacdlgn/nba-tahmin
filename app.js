@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.17";
+const VERSION = "1.58.18";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -9470,7 +9470,7 @@ const yCanN = (D,u) => { const L=D.games.filter(g=>g.state==="in"&&D.picks[g.id]
 
 /* ====================================================== YENİ TASARIM: AÇMA VE KAPAMA
    Yalnız yönetici hesabında (config/admin okunabiliyorsa) ve YDENE listesindeki hesaplarda, NBA modunda açılır. Diğer herkes için YE() hep kapalıdır; hiçbir şey yüklenmez, dinlenmez. */
-const YDENE = new Set(["hHZvBcumlxSgNSu0s4ZyMgiQ1vh2"]);   // yeni tasarımı deneyenler: Aral
+const YDENE = new Set(["hHZvBcumlxSgNSu0s4ZyMgiQ1vh2","PPpe7UMqnHeLIHbFZabWRABWFOL2"]);   // yeni tasarımı deneyenler: Aral, Mustafa Eren
 function yHak(){ return !!S.uid && (!!S.isAdmin || YDENE.has(S.uid)); }
 function yAc(){
   if(IS_EL || !BETA.on || YE() || yAc.p || lsGet("yeniKapali")) return; yAc.p=1; lsSet("yeniU", S.uid);
