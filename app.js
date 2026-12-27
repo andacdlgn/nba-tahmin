@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.15";
+const VERSION = "1.58.16";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -4929,7 +4929,7 @@ async function loadInj(force=false){
     try{ const d=await getJSON(`${WEB}/site/v2/sports/basketball/nba/injuries`); const out={};
       for(const t of d.injuries||[]) for(const i of t.injuries||[]){ const a=i.athlete||{}; const id=(a.links||[]).map(l=>(l.href||"").match(/\/id\/(\d+)/)?.[1]).find(Boolean); if(id) out[id]=injRec(i,a); }
       S.inj=out; S.injAt=Date.now();
-    }catch(e){ if(!S.inj){ try{ const j=await getJSON(DATA+"injuries.json"); S.inj=Object.fromEntries(Object.entries(j).map(([id,x])=>[id,{...x, o:x.s==="Oynamıyor"||x.s==="Cezalı"}])); }catch(e2){ S.inj={}; } S.injAt=Date.now()-8*60e3; } }
+    }catch(e){ if(!S.inj){ try{ const j=await getJSON(DATA+"injuries.json"); S.inj=Object.fromEntries(Object.entries(j).map(([id,x])=>[id,{...x, n:x.n||S.pstats?.[id]?.n||"", o:x.s==="Oynamıyor"||x.s==="Cezalı"}])); }catch(e2){ S.inj={}; } S.injAt=Date.now()-8*60e3; } }
     loadInj.p=null; return S.inj; })();
   return loadInj.p;
 }
@@ -9220,6 +9220,11 @@ function yStage(g, D){
       <span class="ybf"><span class="ypk">${sec}</span>${x2}${conf?'<em class="ybk">★ Banko</em>':""}${same?`<span class="ydu">${on?"Kapat":"Değiştir"}</span><b class="yok" aria-label="Kaydedildi">✓</b>`:`<b class="ytet">${on?"Kapat":w?"Tamamla":"Tahmin et"}</b>`}</span></button>
     <div class="x"><div>${on?yPanel(g,D,d,conf):""}</div></div></section>`;
 }
+// iki takımın eksikleri tek bakışta: önce en çok sayı atanlar; dokununca maç önü açılır
+function ySakat(g){
+  const sat=t=>{ const L=Object.entries(S.inj||{}).filter(([,x])=>x.t===t.abbr).map(([id,x])=>({...x,n:x.n||S.pstats?.[id]?.n||(S.rosters[t.id]||[]).find(p=>p.id===id)?.name||"",v:ppg(id)??-1})).filter(x=>x.n).sort((a,b)=>b.v-a.v), yaz=(A,k,c)=>{ if(!A.length) return ""; const f=A.length-k; return `<span><b>${A.slice(0,k).map(x=>esc(bSur(x.n))).join(", ")}</b>${f>0?` +${f}`:""} <em class="${c}">${c?"belirsiz":"oynamıyor"}</em></span>`; };
+    const o=L.filter(x=>x.o), q=L.filter(x=>!x.o); return `<div>${bLogo(t,22)}<p>${!S.inj?"Yükleniyor":!Object.keys(S.inj).length?"Bilgi alınamadı":o.length||q.length?yaz(o,4,"")+(o.length&&q.length?" ":"")+yaz(q,3,"b"):"Eksik yok"}</p></div>`; };
+  return `<button type="button" class="yskt" data-yinf="${g.id}" aria-label="Sakatlar, maç önü bilgilerini aç"><b>Sakatlar</b>${sat(g.away)}${sat(g.home)}</button>`; }
 // maçın içi: kazanan, fark, skorer; üçü de dokunarak
 function yPanel(g, D, d, conf){
   const night=Date.now()<D.games[0].nightLock.getTime();
@@ -9228,6 +9233,7 @@ function yPanel(g, D, d, conf){
   return `<div class="ypn">${yTeams(g)}
     ${yFarkS(g)}
     <div class="ysc2"><div class="ysh"><b>En skorer</b><span>${d.scorerName?esc(d.scorerName)+(yInj(d.scorerId)?`, <em>${yInj(d.scorerId).toLocaleLowerCase("tr")}</em>`:""):"Maçın en çok sayı atanı, +1"}</span></div><div class="yscs" data-sc="${g.id}">${L.map(p=>`<button type="button" data-yscp="${g.id}" data-id="${escA(p.id)}" data-name="${escA(p.name)}" aria-pressed="${p.id===d.scorerId}" class="${p.t===g.away.abbr?"a":p.t===g.home.abbr?"h":""}">${faceImg(p.id,"yfc")}<b>${esc(bSur(p.name))}</b><small class="tnum">${p.v!=null?p.v.toFixed(1).replace(".",","):"–"}</small>${yInj(p.id)?`<em>${yInj(p.id)}</em>`:""}</button>`).join("")}<button type="button" class="hep" data-ysc="${g.id}"><i>${bic("srch",22)}</i><b>Tüm kadro</b><small>ara</small></button></div></div>
+    ${ySakat(g)}
     <div class="ysf"><button type="button" class="ybn" data-ybk="${g.id}" aria-pressed="${conf}" ${night?"":"disabled"}><b>${conf?"Bankon":"Banko yap"}</b><small>2 kat, bilemezsen -1</small></button><button type="button" class="ybn" data-yinf="${g.id}"><b>Maç önü</b><small>Form, sakatlar, istatistik</small></button></div></div>`;
 }
 // gecenin üstündeki tek satır: ne eksik; dokununca ilk eksiğe götürür
