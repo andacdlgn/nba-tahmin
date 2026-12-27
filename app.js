@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.20";
+const VERSION = "1.58.21";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -6877,7 +6877,7 @@ function betaTonight(){
   const lt=betaLtDue(), ltRow = lt ? `<button class="b-gr b-ltrow" type="button" data-blt2="${lt.k}">⏳ <b>Uzun vade kilitleniyor:</b> ${esc(ltTitle(lt.k).split(" · ")[0])} ${lt.n}/${lt.of} · ${Math.floor(lt.ms/864e5)?Math.floor(lt.ms/864e5)+" gün ":""}${Math.floor(lt.ms%864e5/36e5)} sa kaldı <b class="amb">›</b></button>` : "";
   (YE()?h=>yMorph(box,h):h=>{ box.innerHTML=h; })(`<div class="b-wrap">${prog}${extras.replace('class="b-bx"','class="b-bx b-ext"')}${ltRow}
     ${YE()?yTonight(D):`<div class="b-gr">${D.games.map(g=>betaRow(g,D)).join("")}</div>`}
-    <p class="b-note">${anyLive?"Satıra dokun: box score, akış ve herkesin seçimi.":YE()?"Maça dokun, kazanan takıma doğru çek ya da dokun; sonra skoreri seç, tahmin kendiliğinden kaydedilir. Kazananı bilirsen +1 (sürprizde +2 ya da +3), fark 3 sayıya kadar yakınsa +1, tam tutarsa +2, skorer +1.":"Satıra dokununca o maçın kartı açılır: kazanan, fark ve skorer."}</p>
+    <p class="b-note">${YE()?yYrd(anyLive):anyLive?"Satıra dokun: box score, akış ve herkesin seçimi.":YE()?"Maça dokun, kazanan takıma doğru çek ya da dokun; sonra skoreri seç, tahmin kendiliğinden kaydedilir. Kazananı bilirsen +1 (sürprizde +2 ya da +3), fark 3 sayıya kadar yakınsa +1, tam tutarsa +2, skorer +1.":"Satıra dokununca o maçın kartı açılır: kazanan, fark ve skorer."}</p>
     </div>`);
 }
 // maç olmayan gece: yarının maçları ve Serbest atış (puanı etkilemez)
@@ -8782,24 +8782,25 @@ async function ySave(g, sk){   // sk: tahmini skorer seçimi tamamladı
   if(S.tab==="bugece"){ betaTonight(); betaHead(); } betaStrip(); betaNav(BTABS[S.tab]??"");
   if(S.tab==="bugece") yKayit(g, was, sk);
 }
-/* tahmin: önce maça dokunulur, açılan alanda takıma dokunulur ya da ona doğru çekilir; ince ayar − ve + ile (basılı tutunca hızlanır) */
+/* tahmin: önce maça dokunulur, açılan alanda takıma dokunulur ya da ona doğru çekilir; yavaş çekince fark tek tek, hızlı çekince parmakla birlikte değişir. − ve + yalnız klavye ve ekran okuyucu içindir */
 function yTeams(g){ const d=yDraft(g), v=yVal(g,d), [ca,ch]=pairCols(g.away.abbr,g.home.abbr), hp=homeProb(g), st=started(g), pct=h=>hp==null||isNaN(hp)?"":`%${h?Math.round(hp*100):100-Math.round(hp*100)}`;
   const b=(t,h)=>{ const p=pct(h), tier=tierOf(g,t.abbr); return `<button type="button" class="${h?"h":"a"}" data-ytk="${g.id}" data-t="${esc(t.abbr)}" aria-pressed="${d.winner===t.abbr}" ${st?"disabled":""}>${bLogo(t,32)}<span><b>${esc(t.name)}</b><small>${h?"Ev":"Dep"}${p?` · ${p}`:""}${tier>1?` · <em>+${tier}</em>`:""}</small></span></button>`; };
   return `<div class="ycf ${v<0?"pa":v>0?"ph":""}" data-ycf="${g.id}" role="group" aria-label="Kazanan" style="--ca:${ca};--ch:${ch};--ia:${yInk(ca)};--ih:${yInk(ch)};--v:${v}"><i class="a"></i><i class="h"></i>${b(g.away,0)}${b(g.home,1)}<strong class="tnum" aria-hidden="true">${v?yFarkY(Math.abs(v)):""}</strong><em class="ych" aria-hidden="true">Dokun ya da çek</em></div>`; }
 function yBoya(g, v){ $$(`[data-ycf="${g.id}"]`).forEach(f=>{ f.style.setProperty("--v",v); f.classList.toggle("pa",v<0); f.classList.toggle("ph",v>0); f.querySelector("strong").textContent=v?yFarkY(Math.abs(v)):""; }); $$(`[data-yfv="${g.id}"]`).forEach(e=>{ e.textContent=v?yFarkY(Math.abs(v)):"–"; }); }
 /* çekme: sayı parmağı izler; dikey kaydırma sayfada kalır, belirgin yana çekiş ister */
 document.addEventListener("pointerdown", e=>{ if(!YE()||e.button) return; const f=e.target.closest(".ycf"); if(!f) return; const g=yGame(f.dataset.ycf); if(!g||started(g)||yKayan()) return; yDuzYaz();
-  const from=yVal(g,yDraft(g)), s=Math.sign(from), id=e.pointerId, half=f.clientWidth/2-52, y0=e.clientY; let x0=e.clientX, on=false, v=from, L=[];
+  const from=yVal(g,yDraft(g)), s=Math.sign(from), id=e.pointerId, half=f.clientWidth/2-52, y0=e.clientY; let x0=e.clientX, on=false, v=from, L=[], P=from/MARGIN_MAX*half, xs=0, ts=0, hz=0;
   const mv=m=>{ if(m.pointerId!==id) return; const dy=m.clientY-y0; let dx=m.clientX-x0;
-      if(!on){ if(Math.abs(dy)>8&&Math.abs(dy)*2>Math.abs(dx)) return end(); if(Math.abs(dx)<16) return; on=true; x0+=Math.sign(dx)*16; dx=m.clientX-x0; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); }
-      let px=from/MARGIN_MAX*half+dx; if(s&&px*s<=0) px=px*s>-40?s*.01:px+s*40;   // karşı takıma geçmek belirgin bir çekiş ister
+      if(!on){ if(Math.abs(dy)>8&&Math.abs(dy)*2>Math.abs(dx)) return end(); if(Math.abs(dx)<16) return; on=true; xs=m.clientX; ts=m.timeStamp; P+=dx-Math.sign(dx)*16; hz=1; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); }
+      else { const f1=m.clientX-xs, dt=Math.max(1,m.timeStamp-ts); xs=m.clientX; ts=m.timeStamp; hz+=(Math.abs(f1)/dt-hz)*Math.min(1,dt/60); const k=s&&P*s<=0?1:Math.max(.28,Math.min(1,.28+(hz-.15)*1.31)); P=Math.max(-half-40,Math.min(half+40,P+f1*k)); }   // yavaş çekiş ince ayar yapar
+      let px=P; if(s&&px*s<=0) px=px*s>-40?s*.01:px+s*40;   // karşı takıma geçmek belirgin bir çekiş ister
       v=Math.round(Math.max(-half,Math.min(half,px))/half*MARGIN_MAX); if(!v) v=px<0?-1:1; L.push([performance.now(),v]); yBoya(g,v); },
     up=m=>{ if(m.pointerId!==id) return; end(); if(!on) return; const st=c=>{ c.stopPropagation(); c.preventDefault(); }; addEventListener("click",st,{capture:true,once:true}); setTimeout(()=>removeEventListener("click",st,true),80);
       if(m.type==="pointercancel") return yBoya(g,from); const o=L.filter(p=>p[0]<=performance.now()-90).pop(); if(o&&Math.abs(o[1]-v)<=3) v=o[1];   // parmak kalkarken oynayan son sayı değil, durduğu sayı
       yBoya(g,v); if(v===from) return; const d=yDraft(g); d.winner=v<0?g.away.abbr:g.home.abbr; d.margin=String(Math.abs(v)); d.autoM=false; if(BETA.deck) return betaDeckPaint(); ySave(g); },
     end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); f.classList.remove("drag"); };
   addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up); });
-const yFarkS = g => { const d=yDraft(g); return `<div class="yfr"><span><b>Fark</b><small class="${d.winner?"":"bos"}"><i>Önce kazananı seç</i><i>3 sayıya kadar yakınsa +1, tam tutarsa +2</i></small></span><button type="button" data-yfr="-1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı azalt">−</button><b class="tnum" data-yfv="${g.id}" aria-live="polite">${d.winner?yFarkY(d.margin):"–"}</b><button type="button" data-yfr="1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı artır">+</button></div>`; };
+const yFarkS = g => { const d=yDraft(g); return `<p class="yfn">Fark 3 sayıya kadar yakınsa +1, tam tutarsa +2. Yavaş çekersen tek tek değişir.</p><div class="yfr"><span><b>Fark</b><small class="${d.winner?"":"bos"}"><i>Önce kazananı seç</i><i>3 sayıya kadar yakınsa +1, tam tutarsa +2</i></small></span><button type="button" data-yfr="-1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı azalt">−</button><b class="tnum" data-yfv="${g.id}" aria-live="polite">${d.winner?yFarkY(d.margin):"–"}</b><button type="button" data-yfr="1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı artır">+</button></div>`; };
 const yFarkY = m => +m>=MARGIN_MAX?MARGIN_MAX+"+":m;
 let yDuzB=0, yDuzF=null; const yDuzYaz = () => { clearTimeout(yDuzB); const h=yDuzF; yDuzF=null; h?.(); };   // bekleyen fark kaydı
 function yFark(g, n){ const d=yDraft(g); if(!d.winner||started(g)) return; const v=Math.max(1,Math.min(MARGIN_MAX,(+d.margin||5)+n)); if(v===+d.margin) return; d.margin=String(v); d.autoM=false;
@@ -9215,11 +9216,17 @@ function yStage(g, D){
   const same=my&&my.winner===w&&String(my.margin)===String(d.margin)&&my.scorerId===d.scorerId, x2=multOf(g)>1?`<em class="yx">${g.cup?"Kupa ":""}×2</em>`:"";
   const side=(t,s,cl)=>`<span class="yt ${s} ${w&&w!==t.abbr?"off":""}" style="--i:${cl}">${bLogo(t,30)}<b ${t.name.length>9?'class="uz"':""}>${esc(t.name)}</b></span>`;
   const sec=w?`<b>${esc(ad)} ${yFarkY(d.margin)}</b>, ${d.scorerId?`${esc(bSur(d.scorerName))}${yInj(d.scorerId)?`, <em>${yInj(d.scorerId).toLocaleLowerCase("tr")}</em>`:""}`:"skorer eksik"}`:"Tahminin yok";
-  return `<section class="yb ystg ${on?"on":""} ${same?"tamam":""}" id="st${g.id}" data-yrow="${g.id}" style="--ca:${c.a};--ch:${c.h};--ia:${c.ia};--ih:${c.ih}" aria-label="${escA(g.away.name)}, ${escA(g.home.name)}">
-    <button type="button" class="ybh" data-yac="${g.id}" aria-expanded="${on}"><span class="ybc pre"><i class="a ${w===g.home.abbr?"off":""}" style="background:${c.a}"></i><i class="h ${w===g.away.abbr?"off":""}" style="background:${c.h}"></i>${side(g.away,"a",c.ia)}<span class="ytm tnum">${timeTR(g.start)}</span>${side(g.home,"h",c.ih)}</span>
-      <span class="ybf"><span class="ypk">${sec}</span>${x2}${conf?'<em class="ybk">★ Banko</em>':""}${same?`<span class="ydu">${on?"Kapat":"Değiştir"}</span><b class="yok" aria-label="Kaydedildi">✓</b>`:`<b class="ytet">${on?"Kapat":w?"Tamamla":"Tahmin et"}</b>`}</span></button>
+  const ic=same&&!on, t=w===g.home.abbr?g.home:g.away, o=t===g.home?g.away:g.home;   // kaydedilen maç ince satır, eksik olan büyük kalır
+  const ust=ic?`<button type="button" class="ybh yin" data-yac="${g.id}" aria-expanded="false" aria-label="${escA(g.away.name)}, ${escA(g.home.name)}, ${timeTR(g.start)}. Tahminin ${escA(ad)} ${yFarkY(d.margin)}, ${escA(d.scorerName||"")}${conf?", banko":""}, kaydedildi"><i>${bLogo(t,24)}</i>${bLogo(o,22)}<span class="ypk">${sec}</span>${x2}${conf?'<em class="ybk">★</em>':""}<small class="tnum">${timeTR(g.start)}</small><b class="yok">✓</b></button>`
+    :`<button type="button" class="ybh" data-yac="${g.id}" aria-expanded="${on}"><span class="ybc pre"><i class="a ${w===g.home.abbr?"off":""}" style="background:${c.a}"></i><i class="h ${w===g.away.abbr?"off":""}" style="background:${c.h}"></i>${side(g.away,"a",c.ia)}<span class="ytm tnum">${timeTR(g.start)}</span>${side(g.home,"h",c.ih)}</span>
+      <span class="ybf"><span class="ypk">${sec}</span>${x2}${conf?'<em class="ybk">★ Banko</em>':""}<i class="yac yri" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></i></span></button>`;
+  return `<section class="yb ystg ${on?"on":""} ${same?"tamam":""} ${ic?"ince":""}" id="st${g.id}" data-yrow="${g.id}" style="--ca:${c.a};--ch:${c.h};--ia:${c.ia};--ih:${c.ih};--cw:${t===g.home?c.h:c.a}" aria-label="${escA(g.away.name)}, ${escA(g.home.name)}">
+    ${ust}
     <div class="x"><div>${on?yPanel(g,D,d,conf):""}</div></div></section>`;
 }
+// kural hatırlatması ilk üç gece görünür, sonra kalkar (Menü, Puanlama'da hep durur)
+function yYrd(live){ if(S.isAdmin) return ""; let L=[]; try{ L=JSON.parse(lsGet("yeniGun")||"[]"); }catch(e){} if(!L.includes(S.today)){ if(L.length>=3) return ""; lsSet("yeniGun",JSON.stringify(L=[...L,S.today])); }
+  return live?"Satıra dokun: box score, akış ve herkesin seçimi.":"Maça dokun, kazanan takıma doğru çek ya da dokun; sonra skoreri seç, tahmin kendiliğinden kaydedilir. Kazananı bilirsen +1 (sürprizde +2 ya da +3), fark 3 sayıya kadar yakınsa +1, tam tutarsa +2, skorer +1."; }
 // iki takımın eksikleri tek bakışta: önce en çok sayı atanlar; dokununca maç önü açılır
 function ySakat(g){
   const sat=t=>{ const L=Object.entries(S.inj||{}).filter(([,x])=>x.t===t.abbr).map(([id,x])=>({...x,n:x.n||S.pstats?.[id]?.n||(S.rosters[t.id]||[]).find(p=>p.id===id)?.name||"",v:ppg(id)??-1})).filter(x=>x.n).sort((a,b)=>b.v-a.v), yaz=(A,k,c)=>{ if(!A.length) return ""; const f=A.length-k; return `<span><b>${A.slice(0,k).map(x=>esc(bSur(x.n))).join(", ")}</b>${f>0?` +${f}`:""} <em class="${c}">${c?"belirsiz":"oynamıyor"}</em></span>`; };
@@ -9239,7 +9246,8 @@ function yPanel(g, D, d, conf){
 // gecenin üstündeki tek satır: ne eksik; dokununca ilk eksiğe götürür
 function yIndex(D){ const M=betaMissing(), n=M?.games.length||0, ex=(M?.extras||[]).map(x=>({banko:"banko",dp:"günün oyuncusu",q:"soru"})[x[0]]);
   if(!n&&!ex.length) return '<p class="yeks ok"><b>Bu gece tamam</b><i aria-hidden="true">✓</i></p>';
-  return `<button type="button" class="yeks" data-yeks><span><b>${trCap(trJoin([n&&n+" maç",...ex].filter(Boolean)))}</b> eksik</span><i aria-hidden="true">${bic("next",18,2.6)}</i></button>`; }
+  if(!n) return "";   // günün oyuncusu, soru ve banko hemen alttaki kutularda görünüyor
+  return `<button type="button" class="yeks" data-yeks><span><b>${n} maç</b> eksik</span><i aria-hidden="true">${bic("next",18,2.6)}</i></button>`; }
 document.addEventListener("click", e=>{ if(!YE()||!e.target.closest("[data-yeks]")) return; const M=betaMissing(); if(!M) return; yDuzYaz(); if(M.games.length) return yMacGit(M.games[0].id); const s=["dp","q","banko"].find(k=>M.extras.some(x=>x[0]===k)); $(`#bg [data-bx="${s}"]`)?.click(); });
 function yTonight(D){
   const G=D.games.filter(g=>g.state==="pre"&&!started(g)); if(!G.length) return "";
@@ -9426,8 +9434,9 @@ const yOdW = id => id?$("#st"+id)||$(`#ynBands .yb[data-g="${id}"]`):null;
 const yOdL = id => { if($("#st"+id)) return [...$$("#bg .ystg")].map(e=>e.dataset.yrow); const c=yGame(id)?.state==="in"; return [...$$("#ynBands .yb")].map(e=>e.dataset.g).filter(i=>(yGame(i)?.state==="in")===c); };
 const yKomsu = (id, k) => { const L=yOdL(id), i=L.indexOf(id); return i<0?"":L[i+k]||""; };
 const yMacAd = id => { const g=yGame(id); return g?`${esc(g.away.name)} – ${esc(g.home.name)}`:""; };
+const yOdDr = g => { if(!g||!$("#st"+g.id)) return ""; const d=yDraft(g), p=S.days[YDAY()]?.picks[g.id]?.[S.uid], ok=p&&p.winner===d.winner&&String(p.margin)===String(d.margin)&&p.scorerId===d.scorerId; return `<em class="${ok?"ok":""}" role="status">${ok?"Kaydedildi ✓":!d.winner?"Tahminin yok":!d.scorerId?"Skorer eksik":"Kaydediliyor"}</em>`; };
 function yOdCiz(){ const v=$("#view-bugece"); if(!v) return; if(yOd.id&&(yTah()||!(yAk.has(yOd.id)||YO.has(yOd.id))||!yOdW(yOd.id))) yOdSil(1); let b=$("#ynOd"); if(!yOd.id){ if(v.dataset.od!=null) delete v.dataset.od; return; }
-  const id=yOd.id, g=yGame(id), L=yOdL(id), i=L.indexOf(id), h=`<button type="button" data-yod="0">${bic("back",18,2.6)}Maçlar</button><span><b class="tnum">${i+1}/${L.length}</b><small>${g?.state==="in"?"canlı maç":g?.state==="post"?"biten maç":g?timeTR(g.start):""}</small></span>${[-1,1].map(k=>{ const n=L[i+k]; return `<button type="button" class="ok" data-yod="${k}" ${n?`aria-label="${k<0?"Önceki":"Sonraki"} maç: ${yMacAd(n)}"`:`disabled aria-label="${k<0?"Önceki":"Sonraki"} maç yok"`}>${bic("back",20,2.6)}</button>`; }).join("")}`;
+  const id=yOd.id, g=yGame(id), L=yOdL(id), i=L.indexOf(id), h=`<button type="button" data-yod="0">${bic("back",18,2.6)}Maçlar</button><span><b class="tnum">${i+1}/${L.length}</b><small>${g?.state==="in"?"canlı maç":g?.state==="post"?"biten maç":g?timeTR(g.start)+(multOf(g)>1?`, ${g.cup?"Kupa ":""}×2`:""):""}</small>${yOdDr(g)}</span>${[-1,1].map(k=>{ const n=L[i+k]; return `<button type="button" class="ok" data-yod="${k}" ${n?`aria-label="${k<0?"Önceki":"Sonraki"} maç: ${yMacAd(n)}"`:`disabled aria-label="${k<0?"Önceki":"Sonraki"} maç yok"`}>${bic("back",20,2.6)}</button>`; }).join("")}`;
   if(!b){ $("#ynStrip").insertAdjacentHTML("afterend",'<div id="ynOd" role="toolbar" aria-label="Maç gezintisi"></div>'); b=$("#ynOd"); } if(b._h!==h){ b.innerHTML=h; b._h=h; } v.dataset.od=yCanli(YDAY())?"canli":"mac"; yPbG(); }
 function yOdTem(){ yAk.clear(); YO.clear(); $$("#ynBands .yb.on").forEach(o=>{ o._an?.forEach(a=>a.cancel()); o._an=null; o.classList.remove("on","ac"); o.querySelector(".ybh")?.setAttribute("aria-expanded",false); }); }
 function yOdAc(id, k=0){ let w=yOdW(id); if(!w) return; const v=$("#view-bugece"), y0=w.querySelector(".ybh").getBoundingClientRect().top, once=yOd.id; if(!once){ yOd.y=scrollY; yOd.ilk=id; k=0; if(!history.state?.ymac) try{ history.pushState({ymac:1},""); }catch(e){} }
