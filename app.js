@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.12";
+const VERSION = "1.58.13";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -8799,7 +8799,7 @@ document.addEventListener("pointerdown", e=>{ if(!YE()||e.button) return; const 
       yBoya(g,v); if(v===from) return; const d=yDraft(g); d.winner=v<0?g.away.abbr:g.home.abbr; d.margin=String(Math.abs(v)); d.autoM=false; if(BETA.deck) return betaDeckPaint(); ySave(g); },
     end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); f.classList.remove("drag"); };
   addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up); });
-const yFarkS = g => { const d=yDraft(g); return `<div class="yfr"><span><b>Fark</b><small>${d.winner?"3 sayıya kadar yakınsa +1, tam tutarsa +2":"Önce kazananı seç"}</small></span><button type="button" data-yfr="-1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı azalt">−</button><b class="tnum" data-yfv="${g.id}" aria-live="polite">${d.winner?yFarkY(d.margin):"–"}</b><button type="button" data-yfr="1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı artır">+</button></div>`; };
+const yFarkS = g => { const d=yDraft(g); return `<div class="yfr"><span><b>Fark</b><small class="${d.winner?"":"bos"}"><i>Önce kazananı seç</i><i>3 sayıya kadar yakınsa +1, tam tutarsa +2</i></small></span><button type="button" data-yfr="-1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı azalt">−</button><b class="tnum" data-yfv="${g.id}" aria-live="polite">${d.winner?yFarkY(d.margin):"–"}</b><button type="button" data-yfr="1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı artır">+</button></div>`; };
 const yFarkY = m => +m>=MARGIN_MAX?MARGIN_MAX+"+":m;
 let yDuzB=0, yDuzF=null; const yDuzYaz = () => { clearTimeout(yDuzB); const h=yDuzF; yDuzF=null; h?.(); };   // bekleyen fark kaydı
 function yFark(g, n){ const d=yDraft(g); if(!d.winner||started(g)) return; const v=Math.max(1,Math.min(MARGIN_MAX,(+d.margin||5)+n)); if(v===+d.margin) return; d.margin=String(v); d.autoM=false;
@@ -9194,7 +9194,7 @@ function yStage(g, D){
 // maçın içi: kazanan, fark, skorer; üçü de dokunarak
 function yPanel(g, D, d, conf){
   const night=Date.now()<D.games[0].nightLock.getTime();
-  let L=[...yCand(g,g.away),...yCand(g,g.home)].sort((a,b)=>b.v-a.v); if(d.winner) L=[...L.filter(p=>p.t===d.winner),...L.filter(p=>p.t!==d.winner)];
+  let L=[...yCand(g,g.away),...yCand(g,g.home)].sort((a,b)=>b.v-a.v);   // sıra sayı ortalamasına göre; kazanan değişince yerinden oynamaz
   if(d.scorerId&&!L.some(p=>p.id===d.scorerId)) L.unshift({id:d.scorerId,name:d.scorerName,t:"",v:ppg(d.scorerId)});
   return `<div class="ypn">${yTeams(g)}
     ${yFarkS(g)}
