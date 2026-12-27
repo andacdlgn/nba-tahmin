@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.13";
+const VERSION = "1.58.14";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -8784,7 +8784,7 @@ async function ySave(g){
 }
 /* tahmin: önce maça dokunulur, açılan alanda takıma dokunulur ya da ona doğru çekilir; ince ayar − ve + ile (basılı tutunca hızlanır) */
 function yTeams(g){ const d=yDraft(g), v=yVal(g,d), [ca,ch]=pairCols(g.away.abbr,g.home.abbr), hp=homeProb(g), st=started(g), pct=h=>hp==null||isNaN(hp)?"":`%${h?Math.round(hp*100):100-Math.round(hp*100)}`;
-  const b=(t,h)=>{ const p=pct(h), tier=tierOf(g,t.abbr); return `<button type="button" class="${h?"h":"a"}" data-ytk="${g.id}" data-t="${escA(t.abbr)}" aria-pressed="${d.winner===t.abbr}" ${st?"disabled":""}>${bLogo(t,32)}<span><b>${esc(t.name)}</b><small>${h?"Ev":"Dep"}${p?` · ${p}`:""}${tier>1?` · <em>+${tier}</em>`:""}</small></span></button>`; };
+  const b=(t,h)=>{ const p=pct(h), tier=tierOf(g,t.abbr); return `<button type="button" class="${h?"h":"a"}" data-ytk="${g.id}" data-t="${esc(t.abbr)}" aria-pressed="${d.winner===t.abbr}" ${st?"disabled":""}>${bLogo(t,32)}<span><b>${esc(t.name)}</b><small>${h?"Ev":"Dep"}${p?` · ${p}`:""}${tier>1?` · <em>+${tier}</em>`:""}</small></span></button>`; };
   return `<div class="ycf ${v<0?"pa":v>0?"ph":""}" data-ycf="${g.id}" role="group" aria-label="Kazanan" style="--ca:${ca};--ch:${ch};--ia:${yInk(ca)};--ih:${yInk(ch)};--v:${v}"><i class="a"></i><i class="h"></i>${b(g.away,0)}${b(g.home,1)}<strong class="tnum" aria-hidden="true">${v?yFarkY(Math.abs(v)):""}</strong><em class="ych" aria-hidden="true">Dokun ya da çek</em></div>`; }
 function yBoya(g, v){ $$(`[data-ycf="${g.id}"]`).forEach(f=>{ f.style.setProperty("--v",v); f.classList.toggle("pa",v<0); f.classList.toggle("ph",v>0); f.querySelector("strong").textContent=v?yFarkY(Math.abs(v)):""; }); $$(`[data-yfv="${g.id}"]`).forEach(e=>{ e.textContent=v?yFarkY(Math.abs(v)):"–"; }); }
 /* çekme: sayı parmağı izler; dikey kaydırma sayfada kalır, belirgin yana çekiş ister */
