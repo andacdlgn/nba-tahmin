@@ -76,7 +76,7 @@ const dayNice = (s, o={day:"numeric",month:"long",weekday:"long"}) => parseYmd(s
 // Takım logoları sitenin kendi logos/ klasöründen gelir (ESPN'e bağımlı değil).
 // Yerel dosya yüklenemezse ESPN'in adresi denenir, o da olmazsa takım kısaltması gösterilir.
 // Her güncellemede bir artır: sitenin en altında ve Kurallar'da görünür, yeni sürüm yüklendi mi diye bakmak için
-const VERSION = "1.58.11";
+const VERSION = "1.58.12";
 if(window.BUILD && window.BUILD!==VERSION){ try{ const k="mm:"+VERSION; if(!sessionStorage.getItem(k)){ sessionStorage.setItem(k,"1");
   fetch("./", {cache:"reload"}).catch(()=>{}).finally(()=>location.reload()); throw new Error("sürüm uyuşmazlığı, yenileniyor"); } }catch(e){ if(String(e.message).startsWith("sürüm")) throw e; } }
 // Sürüm: 1 = 2026-27 sezonu · ikinci sayı = yeni özellik paketi · üçüncü sayı = düzeltme.
@@ -6877,7 +6877,7 @@ function betaTonight(){
   const lt=betaLtDue(), ltRow = lt ? `<button class="b-gr b-ltrow" type="button" data-blt2="${lt.k}">⏳ <b>Uzun vade kilitleniyor:</b> ${esc(ltTitle(lt.k).split(" · ")[0])} ${lt.n}/${lt.of} · ${Math.floor(lt.ms/864e5)?Math.floor(lt.ms/864e5)+" gün ":""}${Math.floor(lt.ms%864e5/36e5)} sa kaldı <b class="amb">›</b></button>` : "";
   (YE()?h=>yMorph(box,h):h=>{ box.innerHTML=h; })(`<div class="b-wrap">${prog}${extras.replace('class="b-bx"','class="b-bx b-ext"')}${ltRow}
     ${YE()?yTonight(D):`<div class="b-gr">${D.games.map(g=>betaRow(g,D)).join("")}</div>`}
-    <p class="b-note">${anyLive?"Satıra dokun: box score, akış ve herkesin seçimi.":YE()?"Maça dokun; kazananı, farkı ve skoreri seç, tahmin kendiliğinden kaydedilir. Kazananı bilirsen +1 (sürprizde +2 ya da +3), fark 3 sayıya kadar yakınsa +1, tam tutarsa +2, skorer +1.":"Satıra dokununca o maçın kartı açılır: kazanan, fark ve skorer."}</p>
+    <p class="b-note">${anyLive?"Satıra dokun: box score, akış ve herkesin seçimi.":YE()?"Maça dokun, kazanan takıma doğru çek ya da dokun; sonra skoreri seç, tahmin kendiliğinden kaydedilir. Kazananı bilirsen +1 (sürprizde +2 ya da +3), fark 3 sayıya kadar yakınsa +1, tam tutarsa +2, skorer +1.":"Satıra dokununca o maçın kartı açılır: kazanan, fark ve skorer."}</p>
     </div>`);
 }
 // maç olmayan gece: yarının maçları ve Serbest atış (puanı etkilemez)
@@ -8758,9 +8758,9 @@ function yMorph(box, html){ const t=document.createElement("template"); t.innerH
 function yDif(L, O, N){ const lc=[...L.childNodes], oc=[...O.childNodes], nc=[...N.childNodes];
   if(L.nodeType===1&&L.classList.contains("yscs")&&lc.length===oc.length) return ySira(L, nc);
   if(lc.length!==oc.length||oc.length!==nc.length) return L.replaceChildren(...nc);
-  lc.forEach((l,i)=>{ const o=oc[i], n=nc[i], f=l.nodeType===1&&(l.classList.contains("yf")||l.querySelector(".yf")); if(o.isEqualNode(n)&&!f) return; if(l.nodeType===1&&l.classList.contains("drag")) return;
+  lc.forEach((l,i)=>{ const o=oc[i], n=nc[i], f=l.nodeType===1&&(l.classList.contains("ycf")||l.querySelector(".ycf")); if(o.isEqualNode(n)&&!f) return; if(l.nodeType===1&&l.classList.contains("drag")) return;
     if(n.nodeType!==1||o.nodeName!==n.nodeName||l.nodeName!==o.nodeName) return l.replaceWith(n); yOz(l,o,n); yDif(l,o,n); }); }
-function yOz(l, o, n){ const c=l.closest(".yf"); for(const a of n.attributes) if(o.getAttribute(a.name)!==a.value||(c&&l.getAttribute(a.name)!==a.value&&a.name!=="style")){ if(a.name==="style"){ const h=l.style.getPropertyValue("--hw"); l.setAttribute("style",a.value); if(h) l.style.setProperty("--hw",h); } else { l.setAttribute(a.name,a.value); if(a.name==="value") l.value=a.value; } }
+function yOz(l, o, n){ const c=l.closest(".ycf"); for(const a of n.attributes) if(o.getAttribute(a.name)!==a.value||(c&&l.getAttribute(a.name)!==a.value&&a.name!=="style")){ if(a.name==="style"){ const h=l.style.getPropertyValue("--hw"); l.setAttribute("style",a.value); if(h) l.style.setProperty("--hw",h); } else { l.setAttribute(a.name,a.value); if(a.name==="value") l.value=a.value; } }
   for(const a of [...o.attributes]) if(!n.hasAttribute(a.name)) l.removeAttribute(a.name); }
 // skorer yüzleri: aynı oyuncu aynı düğme olarak kalır, sırası değişince yerine kayar
 function ySira(L, nc){ const key=e=>e.dataset?.id||"son", M=new Map([...L.children].map(e=>[key(e),[e,e.offsetLeft]])), out=nc.map(n=>{ const m=n.nodeType===1&&M.get(key(n)); if(!m) return n; const e=m[0]; for(const a of n.attributes) if(e.getAttribute(a.name)!==a.value) e.setAttribute(a.name,a.value); if(e.innerHTML!==n.innerHTML){ const i=e.querySelector("img"), j=n.querySelector("img"); if(i&&j&&i.getAttribute("src")===j.getAttribute("src")) j.replaceWith(i); e.replaceChildren(...n.childNodes); } return e; });
@@ -8782,15 +8782,28 @@ async function ySave(g){
   if(S.tab==="bugece"){ betaTonight(); betaHead(); } betaStrip(); betaNav(BTABS[S.tab]??"");
   if(S.tab==="bugece") yKayit(g, was);
 }
-/* tahmin dokunarak yapılır: takıma dokun, farkı − ve + ile ayarla (basılı tutunca hızlanır) */
-function yTeams(g){ const d=yDraft(g), [ca,ch]=pairCols(g.away.abbr,g.home.abbr), hp=homeProb(g), st=started(g), pct=h=>hp==null||isNaN(hp)?"":`%${h?Math.round(hp*100):100-Math.round(hp*100)}`;
-  const b=(t,h,c)=>{ const p=pct(h), tier=tierOf(g,t.abbr); return `<button type="button" class="${h?"h":"a"}" data-ytk="${g.id}" data-t="${escA(t.abbr)}" aria-pressed="${d.winner===t.abbr}" ${st?"disabled":""} style="--c:${c};--i:${yInk(c)}">${bLogo(t,34)}<span><b>${esc(t.name)}</b><small>${h?"Ev":"Dep"}${p?` · ${p}`:""}${tier>1?` · <em>+${tier}</em>`:""}</small></span></button>`; };
-  return `<div class="ytk" role="group" aria-label="Kazanan">${b(g.away,0,ca)}${b(g.home,1,ch)}</div>`; }
+/* tahmin: önce maça dokunulur, açılan alanda takıma dokunulur ya da ona doğru çekilir; ince ayar − ve + ile (basılı tutunca hızlanır) */
+function yTeams(g){ const d=yDraft(g), v=yVal(g,d), [ca,ch]=pairCols(g.away.abbr,g.home.abbr), hp=homeProb(g), st=started(g), pct=h=>hp==null||isNaN(hp)?"":`%${h?Math.round(hp*100):100-Math.round(hp*100)}`;
+  const b=(t,h)=>{ const p=pct(h), tier=tierOf(g,t.abbr); return `<button type="button" class="${h?"h":"a"}" data-ytk="${g.id}" data-t="${escA(t.abbr)}" aria-pressed="${d.winner===t.abbr}" ${st?"disabled":""}>${bLogo(t,32)}<span><b>${esc(t.name)}</b><small>${h?"Ev":"Dep"}${p?` · ${p}`:""}${tier>1?` · <em>+${tier}</em>`:""}</small></span></button>`; };
+  return `<div class="ycf ${v<0?"pa":v>0?"ph":""}" data-ycf="${g.id}" role="group" aria-label="Kazanan" style="--ca:${ca};--ch:${ch};--ia:${yInk(ca)};--ih:${yInk(ch)};--v:${v}"><i class="a"></i><i class="h"></i>${b(g.away,0)}${b(g.home,1)}<strong class="tnum" aria-hidden="true">${v?yFarkY(Math.abs(v)):""}</strong><em class="ych" aria-hidden="true">Dokun ya da çek</em></div>`; }
+function yBoya(g, v){ $$(`[data-ycf="${g.id}"]`).forEach(f=>{ f.style.setProperty("--v",v); f.classList.toggle("pa",v<0); f.classList.toggle("ph",v>0); f.querySelector("strong").textContent=v?yFarkY(Math.abs(v)):""; }); $$(`[data-yfv="${g.id}"]`).forEach(e=>{ e.textContent=v?yFarkY(Math.abs(v)):"–"; }); }
+/* çekme: sayı parmağı izler; dikey kaydırma sayfada kalır, belirgin yana çekiş ister */
+document.addEventListener("pointerdown", e=>{ if(!YE()||e.button) return; const f=e.target.closest(".ycf"); if(!f) return; const g=yGame(f.dataset.ycf); if(!g||started(g)||yKayan()) return; yDuzYaz();
+  const from=yVal(g,yDraft(g)), s=Math.sign(from), id=e.pointerId, half=f.clientWidth/2-52, y0=e.clientY; let x0=e.clientX, on=false, v=from, L=[];
+  const mv=m=>{ if(m.pointerId!==id) return; const dy=m.clientY-y0; let dx=m.clientX-x0;
+      if(!on){ if(Math.abs(dy)>8&&Math.abs(dy)*2>Math.abs(dx)) return end(); if(Math.abs(dx)<16) return; on=true; x0+=Math.sign(dx)*16; dx=m.clientX-x0; try{ f.setPointerCapture(id); }catch(_){} f.classList.add("drag"); }
+      let px=from/MARGIN_MAX*half+dx; if(s&&px*s<=0) px=px*s>-40?s*.01:px+s*40;   // karşı takıma geçmek belirgin bir çekiş ister
+      v=Math.round(Math.max(-half,Math.min(half,px))/half*MARGIN_MAX); if(!v) v=px<0?-1:1; L.push([performance.now(),v]); yBoya(g,v); },
+    up=m=>{ if(m.pointerId!==id) return; end(); if(!on) return; const st=c=>{ c.stopPropagation(); c.preventDefault(); }; addEventListener("click",st,{capture:true,once:true}); setTimeout(()=>removeEventListener("click",st,true),80);
+      if(m.type==="pointercancel") return yBoya(g,from); const o=L.filter(p=>p[0]<=performance.now()-90).pop(); if(o&&Math.abs(o[1]-v)<=3) v=o[1];   // parmak kalkarken oynayan son sayı değil, durduğu sayı
+      yBoya(g,v); if(v===from) return; const d=yDraft(g); d.winner=v<0?g.away.abbr:g.home.abbr; d.margin=String(Math.abs(v)); d.autoM=false; if(BETA.deck) return betaDeckPaint(); ySave(g); },
+    end=()=>{ removeEventListener("pointermove",mv); removeEventListener("pointerup",up); removeEventListener("pointercancel",up); f.classList.remove("drag"); };
+  addEventListener("pointermove",mv); addEventListener("pointerup",up); addEventListener("pointercancel",up); });
 const yFarkS = g => { const d=yDraft(g); return `<div class="yfr"><span><b>Fark</b><small>${d.winner?"3 sayıya kadar yakınsa +1, tam tutarsa +2":"Önce kazananı seç"}</small></span><button type="button" data-yfr="-1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı azalt">−</button><b class="tnum" data-yfv="${g.id}" aria-live="polite">${d.winner?yFarkY(d.margin):"–"}</b><button type="button" data-yfr="1" data-g="${g.id}" ${d.winner?"":"disabled"} aria-label="Farkı artır">+</button></div>`; };
 const yFarkY = m => +m>=MARGIN_MAX?MARGIN_MAX+"+":m;
 let yDuzB=0, yDuzF=null; const yDuzYaz = () => { clearTimeout(yDuzB); const h=yDuzF; yDuzF=null; h?.(); };   // bekleyen fark kaydı
 function yFark(g, n){ const d=yDraft(g); if(!d.winner||started(g)) return; const v=Math.max(1,Math.min(MARGIN_MAX,(+d.margin||5)+n)); if(v===+d.margin) return; d.margin=String(v); d.autoM=false;
-  $$(`[data-yfv="${g.id}"]`).forEach(e=>{ e.textContent=yFarkY(v); }); yDuzF=()=>ySave(g); clearTimeout(yDuzB); yDuzB=setTimeout(yDuzYaz,700); }
+  yBoya(g, d.winner===g.home.abbr?v:-v); yDuzF=()=>ySave(g); clearTimeout(yDuzB); yDuzB=setTimeout(yDuzYaz,700); }
 let yBas=0, yBasT=0; const yBasK = () => { clearTimeout(yBasT); yBasT=0; };
 document.addEventListener("pointerdown", e=>{ const b=e.target.closest?.("[data-yfr]"); if(!b||e.button||b.disabled) return; yBas=0; const g=yGame(b.dataset.g), n=+b.dataset.yfr; if(!g) return; let t=140; const k=()=>{ yBas=1; yFark(g,n); t=Math.max(60,t-8); yBasT=setTimeout(k,t); }; yBasK(); yBasT=setTimeout(k,420); });
 for(const x of ["pointerup","pointercancel","scroll"]) addEventListener(x, yBasK, {passive:true,capture:true});
@@ -8948,7 +8961,7 @@ function yBos(d){ let b=$("#ynBos"); if(!d) return b?.remove(); const has=x=>S.d
   if(!b){ $("#ynBands").insertAdjacentHTML("beforebegin",'<div id="ynBos"></div>'); b=$("#ynBos"); } if(b._h!==h){ b.innerHTML=h; b._h=h; } }
 document.addEventListener("click", e=>{ const b=e.target.closest("[data-yd]"); if(b) yGo(b.dataset.yd); const h=e.target.closest("[data-yh]"); if(h){ const [t,s]=h.dataset.yh.split("/"); if(s) S.nba.sub=s; if(location.hash==="#"+t){ render.nbaAt=0; route(); } else { BETA.navDepth=(BETA.navDepth||0)+1; location.hash="#"+t; } scrollTo(0,0); } });
 /* yana kaydırınca gece değişir; maç alanı ve kendi içinde kayan şeritler kendi hareketini korur */
-document.addEventListener("pointerdown", e=>{ if(!YE()||e.button||S.tab!=="bugece"||e.pointerType==="mouse") return; const b=e.target.closest("#ynBody"); if(!b||e.target.closest(".yf,.yscs,.yix,input,.chips,.b-chips,.b-seg,table,.ls-w")) return;
+document.addEventListener("pointerdown", e=>{ if(!YE()||e.button||S.tab!=="bugece"||e.pointerType==="mouse") return; const b=e.target.closest("#ynBody"); if(!b||e.target.closest(".ycf,.yscs,.yix,input,.chips,.b-chips,.b-seg,table,.ls-w")) return;
   if(e.clientX<24||e.clientX>innerWidth-24||yKayan()) return;
   const x=e.clientX,y=e.clientY,id=e.pointerId,t=performance.now(); let on=0,dx=0; const mv=m=>{ if(m.pointerId!==id) return; dx=m.clientX-x; const dy=m.clientY-y; if(!on){ if(Math.abs(dy)>10&&Math.abs(dy)*2>Math.abs(dx)) return end(); if(Math.abs(dx)<20) return; on=1; } b.style.transform=`translateX(${dx*.85}px)`; },
     up=m=>{ if(m.pointerId!==id) return; end(); if(!on) return; addEventListener("click",ev=>{ ev.stopPropagation(); ev.preventDefault(); },{capture:true,once:true}); setTimeout(()=>dispatchEvent(new Event("yclr")),0);
@@ -9003,7 +9016,8 @@ function yAcil(w, on){ const x=w.querySelector(":scope>.x"), h0=w._h2||0; let o=
   const A=[x.firstElementChild.animate([{transform:"none",clipPath:`inset(0 0 ${Math.max(0,h-o)}px 0)`},{transform:"none",clipPath:`inset(0 0 ${h-to}px 0)`}],op),...C.map(e=>e.animate([{transform:`translateY(${o-h}px)`},{transform:`translateY(${to-h}px)`}],op))]; if(C.length) A.push(A.shift());
   w._an=A; A[0].onfinish=()=>{ if(w._an!==A) return; sif(); A.forEach(a=>a.cancel()); }; }
 // açılış ekranının renkleri: bu gecenin ilk maçı, yoksa favori takım
-function yRenk(){ const g=S.days[S.today]?.games[0], f=S.players[S.uid]?.favTeam, c=g?pairCols(g.away.abbr,g.home.abbr):f?[yCol(f),"#121212"]:null; if(!c) return; const v=JSON.stringify([c[0],c[1],yInk(c[0]),yInk(c[1])]); if(yRenk.v!==v){ yRenk.v=v; lsSet("yeniAc",v); } }
+function yRenk(){ const g=S.days[S.today]?.games[0], f=S.players[S.uid]?.favTeam, c=g?pairCols(g.away.abbr,g.home.abbr):f?[yCol(f),"#121212"]:null; if(!c) return; const v=JSON.stringify([c[0],c[1],yInk(c[0]),yInk(c[1])]); if(yRenk.v!==v){ yRenk.v=v; lsSet("yeniAc",v); }
+  const G=(S.days[S.today]?.games||[]), k=JSON.stringify({c:G.slice(0,6).map(x=>pairCols(x.away.abbr,x.home.abbr)),l:g?[LOGO_SMALL(g.away.abbr),LOGO_SMALL(g.home.abbr)]:[],n:G.length,t:g?g.lock.getTime():0,s:g?timeTR(g.lock):""}); if(yRenk.k!==k){ yRenk.k=k; lsSet("yeniGc",k); } }
 // geçiş sürerken dokunulursa geçiş hemen biter ve dokunuş altındaki düğmeye gider
 document.addEventListener("pointerdown", e=>{ const t=yGec.t; if(!t||!document.documentElement.dataset.yv||!YE()) return; yGec.k=e.target===document.documentElement?performance.now():0; t.skipTransition(); }, true);
 document.addEventListener("click", e=>{ if(!yGec.k||e.target!==document.documentElement&&e.target!==document.body) { yGec.k=0; return; } const y=performance.now()-yGec.k<700; yGec.k=0; const el=y&&document.elementFromPoint(e.clientX,e.clientY); if(el&&el!==document.documentElement&&el!==document.body){ e.stopPropagation(); el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY})); } }, true);
